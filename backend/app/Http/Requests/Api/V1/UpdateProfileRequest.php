@@ -1,0 +1,56 @@
+<?php
+
+namespace App\Http\Requests\Api\V1;
+
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+
+class UpdateProfileRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return $this->user() !== null;
+    }
+
+    protected function prepareForValidation(): void
+    {
+        $digits = ['۰' => '0', '۱' => '1', '۲' => '2', '۳' => '3', '۴' => '4', '۵' => '5', '۶' => '6', '۷' => '7', '۸' => '8', '۹' => '9',
+            '٠' => '0', '١' => '1', '٢' => '2', '٣' => '3', '٤' => '4', '٥' => '5', '٦' => '6', '٧' => '7', '٨' => '8', '٩' => '9'];
+
+        $this->merge([
+            'mobile' => is_string($this->mobile) ? strtr(trim($this->mobile), $digits) : $this->mobile,
+            'email' => is_string($this->email) && trim($this->email) !== '' ? strtolower(trim($this->email)) : null,
+        ]);
+    }
+
+    /**
+     * @return array<string, array<int, mixed>>
+     */
+    public function rules(): array
+    {
+        $userId = $this->user()->id;
+
+        return [
+            'first_name' => ['required', 'string', 'max:100'],
+            'last_name' => ['required', 'string', 'max:100'],
+            'mobile' => ['required', 'string', 'regex:/^09[0-9]{9}$/', Rule::unique('users', 'mobile')->ignore($userId)],
+            'email' => ['nullable', 'email', 'max:255', Rule::unique('users', 'email')->ignore($userId)],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'first_name.required' => 'نام را وارد کنید.',
+            'last_name.required' => 'نام خانوادگی را وارد کنید.',
+            'mobile.required' => 'شماره موبایل را وارد کنید.',
+            'mobile.regex' => 'شماره موبایل باید ۱۱ رقم و با ۰۹ شروع شود.',
+            'mobile.unique' => 'این شماره موبایل برای حساب دیگری ثبت شده است.',
+            'email.email' => 'ایمیل وارد شده معتبر نیست.',
+            'email.unique' => 'این ایمیل برای حساب دیگری ثبت شده است.',
+        ];
+    }
+}

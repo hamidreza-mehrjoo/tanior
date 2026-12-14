@@ -1,0 +1,82 @@
+<?php
+
+use App\Enums\WebsiteType;
+use App\Enums\RequestType;
+use App\Enums\WebsiteRequestStatus;
+use App\Http\Controllers\Api\V1\Admin\AuthController as AdminAuthController;
+use App\Http\Controllers\Api\V1\Admin\CustomerController as AdminCustomerController;
+use App\Http\Controllers\Api\V1\Admin\DashboardController as AdminDashboardController;
+use App\Http\Controllers\Api\V1\Admin\WebsiteRequestController as AdminWebsiteRequestController;
+use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\DashboardController;
+use App\Http\Controllers\Api\V1\ProfileController;
+use App\Http\Controllers\Api\V1\WebsiteRequestController;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
+
+Route::prefix('v1')->group(function () {
+
+    Route::get('/health', fn () => response()->json([
+        'data' => ['status' => 'ok', 'service' => 'tanior-api', 'version' => 'v1'],
+    ]));
+
+    Route::get('/website-types', fn () => response()->json([
+        'data' => collect(WebsiteType::cases())->map(fn (WebsiteType $type) => [
+            'value' => $type->value,
+            'label' => $type->label(),
+        ])->all(),
+    ]));
+
+    Route::get('/request-types', fn () => response()->json([
+        'data' => collect(RequestType::cases())->map(fn (RequestType $type) => [
+            'value' => $type->value,
+            'label' => $type->label(),
+        ])->all(),
+    ]));
+
+    Route::get('/request-statuses', fn () => response()->json([
+        'data' => collect(WebsiteRequestStatus::cases())->map(fn ($status) => [
+            'value' => $status->value,
+            'label' => $status->label(),
+        ])->all(),
+    ]));
+
+    // Customer authentication
+    Route::post('/auth/register', [AuthController::class, 'register'])->middleware('throttle:register');
+    Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:login');
+
+    Route::middleware('auth:sanctum')->group(function () {
+        Route::get('/auth/user', [AuthController::class, 'me']);
+        Route::post('/auth/logout', [AuthController::class, 'logout']);
+
+        Route::get('/dashboard', [DashboardController::class, 'summary']);
+
+        Route::get('/profile', [ProfileController::class, 'show']);
+        Route::put('/profile', [ProfileController::class, 'update']);
+        Route::put('/profile/password', [ProfileController::class, 'updatePassword']);
+
+        Route::get('/website-requests', [WebsiteRequestController::class, 'index']);
+        Route::post('/website-requests', [WebsiteRequestController::class, 'store']);
+        Route::get('/website-requests/{websiteRequest}', [WebsiteRequestController::class, 'show'])->whereNumber('websiteRequest');
+    });
+
+    // Administration
+    Route::prefix('admin')->group(function () {
+        Route::post('/auth/login', [AdminAuthController::class, 'login'])->middleware('throttle:login');
+
+        Route::middleware(['auth:sanctum', 'admin'])->group(function () {
+            Route::get('/auth/user', [AdminAuthController::class, 'me']);
+            Route::post('/auth/logout', [AdminAuthController::class, 'logout']);
+
+            Route::get('/dashboard', [AdminDashboardController::class, 'index']);
+
+            Route::get('/customers', [AdminCustomerController::class, 'index']);
+            Route::get('/customers/{customer}', [AdminCustomerController::class, 'show'])->whereNumber('customer');
+
+            Route::get('/website-requests', [AdminWebsiteRequestController::class, 'index']);
+            Route::get('/website-requests/{websiteRequest}', [AdminWebsiteRequestController::class, 'show'])->whereNumber('websiteRequest');
+            Route::patch('/website-requests/{websiteRequest}/status', [AdminWebsiteRequestController::class, 'updateStatus'])->whereNumber('websiteRequest');
+            Route::post('/website-requests/{websiteRequest}/notes', [AdminWebsiteRequestController::class, 'storeNote'])->whereNumber('websiteRequest');
+        });
+    });
+});

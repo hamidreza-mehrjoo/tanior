@@ -1,0 +1,153 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\WebsiteRequestStatus;
+use App\Models\User;
+use App\Models\WebsiteRequest;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class AdminTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_an_admin_can_log_in_to_the_admin_panel(): void
+    {
+        $admin = User::factory()->admin()->create(['username' => 'tanior.admin', 'password' => 'admin-secret-1234']);
+
+        $this->postJson('/api/v1/admin/auth/login', [
+            'username' => 'tanior.admin',
+            'password' => 'admin-secret-1234',
+        ])->assertOk()->assertJsonPath('data.role', 'admin');
+
+        $this->assertAuthenticatedAs($admin);
+    }
+
+    public function test_a_customer_cannot_use_the_admin_login(): void
+    {
+        User::factory()->create(['username' => 'customer1', 'password' => 'customer-secret']);
+
+        $this->postJson('/api/v1/admin/auth/login', [
+            'username' => 'customer1',
+            'password' => 'customer-secret',
+        ])->assertForbidden();
+
+        $this->assertGuest();
+    }
+
+    public function test_customers_cannot_reach_admin_endpoints(): void
+    {
+        $customer = User::factory()->create();
+
+        $this->actingAs($customer)->getJson('/api/v1/admin/dashboard')->assertForbidden();
+        $this->actingAs($customer)->getJson('/api/v1/admin/customers')->assertForbidden();
+        $this->actingAs($customer)->getJson('/api/v1/admin/website-requests')->assertForbidden();
+    }
+
+    public function test_guests_cannot_reach_admin_endpoints(): void
+    {
+        $this->getJson('/api/v1/admin/dashboard')->assertUnauthorized();
+    }
+
+    public function test_the_admin_dashboard_reports_platform_statistics(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $customers = User::factory()->count(3)->create();
+        WebsiteRequest::factory()->create(['user_id' => $customers[0]->id, 'status' => WebsiteRequestStatus::Pending]);
+        WebsiteRequest::factory()->create(['user_id' => $customers[1]->id, 'status' => WebsiteRequestStatus::Reviewing]);
+
+        $this->actingAs($admin)->getJson('/api/v1/admin/dashboard')
+            ->assertOk()
+            ->assertJsonPath('data.stats.total_customers', 3)
+            ->assertJsonPath('data.stats.total_requests', 2)
+            ->assertJsonPath('data.stats.by_status.pending', 1)
+            ->assertJsonPath('data.stats.by_status.reviewing', 1)
+            ->assertJsonCount(3, 'data.recent_customers');
+    }
+
+    public function test_the_admin_can_search_customers(): void
+    {
+        $admin = User::factory()->admin()->create();
+        User::factory()->create(['first_name' => 'زهرا', 'last_name' => 'موسوی', 'username' => 'zahra.m']);
+
+        $this->actingAs($admin)->getJson('/api/v1/admin/customers?search=زهرا')
+            ->assertOk()
+            ->assertJsonPath('meta.total', 1)
+            ->assertJsonPath('data.0.username', 'zahra.m');
+    }
+
+    public function test_the_admin_can_view_and_filter_website_requests(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $customer = User::factory()->create();
+        WebsiteRequest::factory()->create(['user_id' => $customer->id, 'status' => WebsiteRequestStatus::Pending]);
+        WebsiteRequest::factory()->create(['user_id' => $customer->id, 'status' => WebsiteRequestStatus::Accepted]);
+
+        $this->actingAs($admin)->getJson('/api/v1/admin/website-requests')
+            ->assertOk()
+            ->assertJsonPath('meta.total', 2);
+
+        $this->actingAs($admin)->getJson('/api/v1/admin/website-requests?status=accepted')
+            ->assertOk()
+            ->assertJsonPath('meta.total', 1)
+            ->assertJsonPath('data.0.status', 'accepted');
+    }
+
+    public function test_the_admin_can_filter_requests_by_type(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $customer = User::factory()->create();
+        WebsiteRequest::factory()->create(['user_id' => $customer->id]);
+        WebsiteRequest::factory()->create([
+            'user_id' => $customer->id,
+            'type' => 'password_change',
+            'business_name' => null,
+            'business_activity' => null,
+            'website_type' => null,
+        ]);
+
+        $this->actingAs($admin)->getJson('/api/v1/admin/website-requests?type=password_change')
+            ->assertOk()
+            ->assertJsonPath('meta.total', 1)
+            ->assertJsonPath('data.0.type_label', 'تغییر رمز عبور');
+    }
+
+    public function test_the_admin_can_update_status_and_leave_an_internal_note(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $customer = User::factory()->create();
+        $websiteRequest = WebsiteRequest::factory()->create(['user_id' => $customer->id]);
+
+        $this->actingAs($admin)
+            ->patchJson("/api/v1/admin/website-requests/{$websiteRequest->id}/status", ['status' => 'reviewing'])
+            ->assertOk()
+            ->assertJsonPath('data.status', 'reviewing');
+
+        $this->actingAs($admin)
+            ->postJson("/api/v1/admin/website-requests/{$websiteRequest->id}/notes", ['note' => 'تماس تلفنی انجام شد.'])
+            ->assertOk();
+
+        $this->assertStringContainsString('تماس تلفنی انجام شد.', $websiteRequest->fresh()->admin_notes);
+
+        // The customer sees the new status but never the internal note.
+        $this->actingAs($customer)
+            ->getJson("/api/v1/website-requests/{$websiteRequest->id}")
+            ->assertOk()
+            ->assertJsonPath('data.status', 'reviewing')
+            ->assertJsonMissingPath('data.admin_notes');
+    }
+
+    public function test_an_admin_can_open_a_customer_profile_with_requests(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $customer = User::factory()->create();
+        WebsiteRequest::factory()->count(2)->create(['user_id' => $customer->id]);
+
+        $this->actingAs($admin)->getJson('/api/v1/admin/customers/'.$customer->id)
+            ->assertOk()
+            ->assertJsonPath('data.customer.id', $customer->id)
+            ->assertJsonPath('data.stats.total', 2)
+            ->assertJsonPath('data.requests.meta.total', 2);
+    }
+}

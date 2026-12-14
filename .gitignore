@@ -1,0 +1,37 @@
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Environment files (never commit secrets)
+.env
+.env.*
+!.env.example
+backend/.env
+frontend/.env.local
+
+# PHP / Laravel
+backend/vendor/
+backend/storage/logs/*.log
+backend/storage/framework/cache/data/*
+backend/storage/framework/sessions/*
+backend/storage/framework/views/*
+backend/bootstrap/cache/*.php
+backend/public/storage
+backend/public/hot
+
+# Node / Next.js
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+frontend/.turbo/
+
+# Logs and local database data
+*.log
+.postgres-data/
+.pgdata/
+
+# Test / coverage output
+backend/.phpunit.cache/
+backend/coverage/
