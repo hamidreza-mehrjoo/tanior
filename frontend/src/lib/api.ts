@@ -71,8 +71,9 @@ interface RequestOptions {
 async function performRequest<T>(path: string, options: RequestOptions): Promise<T> {
   const method = options.method ?? "GET";
   const headers = new Headers({ Accept: "application/json" });
+  const isFormData = typeof FormData !== "undefined" && options.body instanceof FormData;
 
-  if (options.body !== undefined) headers.set("Content-Type", "application/json");
+  if (options.body !== undefined && !isFormData) headers.set("Content-Type", "application/json");
 
   const token = readCookie("XSRF-TOKEN");
   if (token) headers.set("X-XSRF-TOKEN", token);
@@ -80,7 +81,12 @@ async function performRequest<T>(path: string, options: RequestOptions): Promise
   const response = await fetch(`${API_URL}${path}`, {
     method,
     headers,
-    body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+    body:
+      options.body === undefined
+        ? undefined
+        : isFormData
+          ? (options.body as FormData)
+          : JSON.stringify(options.body),
     credentials: "include",
     cache: "no-store",
     signal: options.signal,
@@ -133,6 +139,8 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
 export const api = {
   get: <T>(path: string, signal?: AbortSignal) => apiRequest<T>(path, { signal }),
   post: <T>(path: string, body?: unknown) => apiRequest<T>(path, { method: "POST", body }),
+  upload: <T>(path: string, formData: FormData) =>
+    apiRequest<T>(path, { method: "POST", body: formData }),
   put: <T>(path: string, body?: unknown) => apiRequest<T>(path, { method: "PUT", body }),
   patch: <T>(path: string, body?: unknown) => apiRequest<T>(path, { method: "PATCH", body }),
   delete: <T>(path: string) => apiRequest<T>(path, { method: "DELETE" }),

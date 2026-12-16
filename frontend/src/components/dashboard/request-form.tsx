@@ -3,8 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { CircleCheckBig, Loader2 } from "lucide-react";
-import { useForm } from "react-hook-form";
+import { CircleCheckBig, Loader2, Plus, Trash2 } from "lucide-react";
+import { useFieldArray, useForm } from "react-hook-form";
 
 import { Field } from "@/components/shared/field";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -18,24 +18,36 @@ import { websiteRequestSchema, type WebsiteRequestValues } from "@/lib/validatio
 import { cn } from "@/lib/utils";
 import type { WebsiteRequest } from "@/lib/types";
 
-export function RequestForm() {
+export function RequestForm({ request }: { request?: WebsiteRequest }) {
   const router = useRouter();
   const { user } = useSession();
+  const editing = Boolean(request);
   const [formError, setFormError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
 
   const form = useForm<WebsiteRequestValues>({
     resolver: zodResolver(websiteRequestSchema),
     defaultValues: {
-      type: "website_design",
-      business_name: "",
-      business_activity: "",
-      website_type: "corporate",
-      description: "",
+      type: request?.type ?? "website_design",
+      site_title: request?.site_title ?? "",
+      business_name: request?.business_name ?? "",
+      business_activity: request?.business_activity ?? "",
+      business_address: request?.business_address ?? "",
+      website_type: request?.website_type ?? "corporate",
+      description: request?.description ?? "",
+      contacts:
+        request?.contacts?.map((contact) => ({
+          title: contact.title,
+          phone_number: contact.phone_number,
+        })) ?? [],
     },
   });
 
-  const { watch, setValue } = form;
+  const { watch, setValue, register, control } = form;
+  const { fields: contactFields, append: appendContact, remove: removeContact } = useFieldArray({
+    control,
+    name: "contacts",
+  });
   const {
     formState: { errors, isSubmitting },
   } = form;
@@ -45,21 +57,48 @@ export function RequestForm() {
 
   const onSubmit = async (values: WebsiteRequestValues) => {
     setFormError(null);
+    const contacts = (values.contacts ?? []).filter(
+      (contact) => contact.title.trim() || contact.phone_number.trim(),
+    );
+
     try {
+      if (editing && request) {
+        await api.patch<{ data: WebsiteRequest }>(`/website-requests/${request.id}`, {
+          site_title: values.site_title?.trim() || null,
+          business_name: values.business_name?.trim() || null,
+          business_activity: isWebsiteDesign ? values.business_activity?.trim() || null : null,
+          business_address: values.business_address?.trim() || null,
+          website_type: isWebsiteDesign ? values.website_type : null,
+          description: values.description?.trim() || null,
+          contacts,
+        });
+        setSuccess(true);
+        setTimeout(() => {
+          router.push(`/dashboard/requests/${request.id}`);
+        }, 700);
+        return;
+      }
+
       const payload = isWebsiteDesign
         ? {
             type: values.type,
+            site_title: values.site_title,
             business_name: values.business_name,
             business_activity: values.business_activity,
+            business_address: values.business_address,
             website_type: values.website_type,
             description: values.description?.trim() ? values.description : null,
+            contacts,
           }
         : {
             type: values.type,
+            site_title: null,
             business_name: values.business_name?.trim() ? values.business_name : null,
             business_activity: null,
+            business_address: null,
             website_type: null,
             description: values.description?.trim() ? values.description : null,
+            contacts: [],
           };
 
       const response = await api.post<{ data: WebsiteRequest }>("/website-requests", payload);
@@ -87,9 +126,11 @@ export function RequestForm() {
     return (
       <Alert variant="success">
         <CircleCheckBig aria-hidden="true" />
-        <AlertTitle>درخواست شما ثبت شد</AlertTitle>
+        <AlertTitle>{editing ? "درخواست ویرایش شد" : "درخواست شما ثبت شد"}</AlertTitle>
         <AlertDescription>
-          کارشناسان تانیور درخواست را بررسی می‌کنند. در حال انتقال به صفحه درخواست…
+          {editing
+            ? "تغییرات ذخیره شد. در حال انتقال به صفحه درخواست…"
+            : "کارشناسان تانیور درخواست را بررسی می‌کنند. در حال انتقال به صفحه درخواست…"}
         </AlertDescription>
       </Alert>
     );
@@ -103,50 +144,71 @@ export function RequestForm() {
         </Alert>
       ) : null}
 
-      <fieldset className="rounded-2xl border border-border bg-card p-5 sm:p-6">
-        <legend className="px-1 text-sm font-semibold text-ink">نوع درخواست</legend>
-        <p className="mt-1 text-xs text-muted-foreground">
-          درخواست خود را از یکی از گزینه‌های زیر انتخاب کنید.
-        </p>
-        <div className="mt-4 grid gap-3 sm:grid-cols-2">
-          {requestTypes.map((type) => (
-            <label
-              key={type.value}
-              className={cn(
-                "flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors",
-                selectedType === type.value
-                  ? "border-primary bg-brand-soft"
-                  : "border-border bg-white hover:border-primary/40",
-              )}
-            >
-              <input
-                type="radio"
-                value={type.value}
-                checked={selectedType === type.value}
-                onChange={() => setValue("type", type.value, { shouldValidate: true })}
-                className="mt-1 size-4 accent-[color:var(--primary)]"
-                name="type"
-              />
-              <span>
-                <span className="block text-sm font-medium text-ink">{type.label}</span>
-                <span className="mt-1 block text-xs leading-6 text-muted-foreground">
-                  {type.description}
-                </span>
-              </span>
-            </label>
-          ))}
+      {editing ? (
+        <div className="rounded-2xl border border-border bg-card p-5 sm:p-6">
+          <p className="text-xs text-muted-foreground">نوع درخواست</p>
+          <p className="mt-1 text-sm font-medium text-ink">{request?.type_label}</p>
+          <p className="mt-1 text-xs text-muted-foreground">نوع درخواست بعد از ثبت قابل تغییر نیست.</p>
         </div>
-        {errors.type?.message ? (
-          <p className="mt-2 text-xs text-destructive" role="alert">
-            {errors.type.message}
+      ) : (
+        <fieldset className="rounded-2xl border border-border bg-card p-5 sm:p-6">
+          <legend className="px-1 text-sm font-semibold text-ink">نوع درخواست</legend>
+          <p className="mt-1 text-xs text-muted-foreground">
+            درخواست خود را از یکی از گزینه‌های زیر انتخاب کنید.
           </p>
-        ) : null}
-      </fieldset>
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            {requestTypes.map((type) => (
+              <label
+                key={type.value}
+                className={cn(
+                  "flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors",
+                  selectedType === type.value
+                    ? "border-primary bg-brand-soft"
+                    : "border-border bg-white hover:border-primary/40",
+                )}
+              >
+                <input
+                  type="radio"
+                  value={type.value}
+                  checked={selectedType === type.value}
+                  onChange={() => setValue("type", type.value, { shouldValidate: true })}
+                  className="mt-1 size-4 accent-[color:var(--primary)]"
+                  name="type"
+                />
+                <span>
+                  <span className="block text-sm font-medium text-ink">{type.label}</span>
+                  <span className="mt-1 block text-xs leading-6 text-muted-foreground">
+                    {type.description}
+                  </span>
+                </span>
+              </label>
+            ))}
+          </div>
+          {errors.type?.message ? (
+            <p className="mt-2 text-xs text-destructive" role="alert">
+              {errors.type.message}
+            </p>
+          ) : null}
+        </fieldset>
+      )}
 
       {isWebsiteDesign ? (
         <div className="rounded-2xl border border-border bg-card p-5 sm:p-6">
           <h2 className="text-sm font-semibold text-ink">اطلاعات کسب‌وکار</h2>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <Field
+              label="عنوان وب‌سایت"
+              htmlFor="site_title"
+              required
+              error={errors.site_title?.message}
+            >
+              <Input
+                id="site_title"
+                placeholder="مثلاً کافه راز"
+                aria-invalid={Boolean(errors.site_title)}
+                {...register("site_title")}
+              />
+            </Field>
             <Field
               label="نام کسب‌وکار"
               htmlFor="business_name"
@@ -157,7 +219,7 @@ export function RequestForm() {
                 id="business_name"
                 placeholder="مثلاً کافه راز"
                 aria-invalid={Boolean(errors.business_name)}
-                {...form.register("business_name")}
+                {...register("business_name")}
               />
             </Field>
             <Field
@@ -171,7 +233,20 @@ export function RequestForm() {
                 id="business_activity"
                 placeholder="مثلاً کافه و رستوران"
                 aria-invalid={Boolean(errors.business_activity)}
-                {...form.register("business_activity")}
+                {...register("business_activity")}
+              />
+            </Field>
+            <Field
+              label="نشانی کسب‌وکار"
+              htmlFor="business_address"
+              required
+              error={errors.business_address?.message}
+            >
+              <Input
+                id="business_address"
+                placeholder="مثلاً تهران، خیابان ولیعصر"
+                aria-invalid={Boolean(errors.business_address)}
+                {...register("business_address")}
               />
             </Field>
           </div>
@@ -188,52 +263,131 @@ export function RequestForm() {
               id="business_name"
               placeholder="مثلاً سایت کافه راز"
               aria-invalid={Boolean(errors.business_name)}
-              {...form.register("business_name")}
+              {...register("business_name")}
             />
           </Field>
         </div>
       )}
 
       {isWebsiteDesign ? (
-        <fieldset className="rounded-2xl border border-border bg-card p-5 sm:p-6">
-          <legend className="px-1 text-sm font-semibold text-ink">نوع وب‌سایت</legend>
-          <p className="mt-1 text-xs text-muted-foreground">
-            نزدیک‌ترین گزینه را انتخاب کنید. انتخاب فناوری و جزئیات فنی با تیم تانیور است.
-          </p>
-          <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            {websiteTypes.map((type) => (
-              <label
-                key={type.value}
-                className={cn(
-                  "flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors",
-                  selectedWebsiteType === type.value
-                    ? "border-primary bg-brand-soft"
-                    : "border-border bg-white hover:border-primary/40",
-                )}
-              >
-                <input
-                  type="radio"
-                  value={type.value}
-                  checked={selectedWebsiteType === type.value}
-                  onChange={() => setValue("website_type", type.value, { shouldValidate: true })}
-                  className="mt-1 size-4 accent-[color:var(--primary)]"
-                  name="website_type"
-                />
-                <span>
-                  <span className="block text-sm font-medium text-ink">{type.label}</span>
-                  <span className="mt-1 block text-xs leading-6 text-muted-foreground">
-                    {type.description}
-                  </span>
-                </span>
-              </label>
-            ))}
-          </div>
-          {errors.website_type?.message ? (
-            <p className="mt-2 text-xs text-destructive" role="alert">
-              {errors.website_type.message}
+        <>
+          <fieldset className="rounded-2xl border border-border bg-card p-5 sm:p-6">
+            <legend className="px-1 text-sm font-semibold text-ink">نوع وب‌سایت</legend>
+            <p className="mt-1 text-xs text-muted-foreground">
+              نزدیک‌ترین گزینه را انتخاب کنید. انتخاب فناوری و جزئیات فنی با تیم تانیور است.
             </p>
-          ) : null}
-        </fieldset>
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              {websiteTypes.map((type) => (
+                <label
+                  key={type.value}
+                  className={cn(
+                    "flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors",
+                    selectedWebsiteType === type.value
+                      ? "border-primary bg-brand-soft"
+                      : "border-border bg-white hover:border-primary/40",
+                  )}
+                >
+                  <input
+                    type="radio"
+                    value={type.value}
+                    checked={selectedWebsiteType === type.value}
+                    onChange={() => setValue("website_type", type.value, { shouldValidate: true })}
+                    className="mt-1 size-4 accent-[color:var(--primary)]"
+                    name="website_type"
+                  />
+                  <span>
+                    <span className="block text-sm font-medium text-ink">{type.label}</span>
+                    <span className="mt-1 block text-xs leading-6 text-muted-foreground">
+                      {type.description}
+                    </span>
+                  </span>
+                </label>
+              ))}
+            </div>
+            {errors.website_type?.message ? (
+              <p className="mt-2 text-xs text-destructive" role="alert">
+                {errors.website_type.message}
+              </p>
+            ) : null}
+          </fieldset>
+
+          <section className="rounded-2xl border border-border bg-card p-5 sm:p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-sm font-semibold text-ink">شماره‌های تماس</h2>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  حداکثر ۵ شماره تماس. برای هر شماره یک عنوان بنویسید؛ مثلاً دفتر مرکزی، فروش، پشتیبانی.
+                </p>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => appendContact({ title: "", phone_number: "" })}
+                disabled={contactFields.length >= 5}
+              >
+                <Plus className="size-4" aria-hidden="true" />
+                افزودن شماره تماس
+              </Button>
+            </div>
+
+            {contactFields.length === 0 ? (
+              <p className="mt-4 rounded-xl bg-muted px-3 py-3 text-xs text-muted-foreground">
+                هنوز شماره تماسی اضافه نشده است.
+              </p>
+            ) : (
+              <div className="mt-4 space-y-3">
+                {contactFields.map((field, index) => (
+                  <div key={field.id} className="rounded-xl border border-border bg-background p-3">
+                    <div className="mb-2 flex items-center justify-between">
+                      <span className="text-xs text-muted-foreground">
+                        شماره تماس {index + 1}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => removeContact(index)}
+                        className="inline-flex items-center gap-1 text-xs text-destructive hover:underline"
+                      >
+                        <Trash2 className="size-3.5" aria-hidden="true" />
+                        حذف
+                      </button>
+                    </div>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <Field
+                        label="عنوان"
+                        htmlFor={`contacts.${index}.title`}
+                        required
+                        error={errors.contacts?.[index]?.title?.message}
+                      >
+                        <Input
+                          id={`contacts.${index}.title`}
+                          placeholder="مثلاً دفتر مرکزی"
+                          aria-invalid={Boolean(errors.contacts?.[index]?.title)}
+                          {...register(`contacts.${index}.title` as const)}
+                        />
+                      </Field>
+                      <Field
+                        label="شماره تماس"
+                        htmlFor={`contacts.${index}.phone_number`}
+                        required
+                        error={errors.contacts?.[index]?.phone_number?.message}
+                      >
+                        <Input
+                          id={`contacts.${index}.phone_number`}
+                          dir="ltr"
+                          inputMode="tel"
+                          placeholder="02112345678"
+                          aria-invalid={Boolean(errors.contacts?.[index]?.phone_number)}
+                          {...register(`contacts.${index}.phone_number` as const)}
+                        />
+                      </Field>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        </>
       ) : null}
 
       <div className="rounded-2xl border border-border bg-card p-5 sm:p-6">
@@ -257,10 +411,10 @@ export function RequestForm() {
                 : "مثلاً می‌خواهم شماره تماس و آدرس در صفحه تماس تغییر کند."
             }
             aria-invalid={Boolean(errors.description)}
-            {...form.register("description")}
+            {...register("description")}
           />
         </Field>
-        {selectedType === "password_change" ? (
+        {!editing && selectedType === "password_change" ? (
           <p className="mt-3 text-xs text-muted-foreground">
             رمز جدید را در توضیحات ننویسید. کارشناسان برای هماهنگی با شما تماس می‌گیرند.
           </p>
@@ -269,12 +423,12 @@ export function RequestForm() {
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-xs text-muted-foreground">
-          درخواست برای حساب <span className="font-medium text-ink">{user?.full_name}</span> ثبت
-          می‌شود.
+          درخواست برای حساب <span className="font-medium text-ink">{user?.full_name}</span>{" "}
+          {editing ? "ویرایش می‌شود." : "ثبت می‌شود."}
         </p>
         <Button type="submit" size="lg" disabled={isSubmitting}>
           {isSubmitting ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : null}
-          ثبت درخواست
+          {editing ? "ذخیره تغییرات" : "ثبت درخواست"}
         </Button>
       </div>
     </form>

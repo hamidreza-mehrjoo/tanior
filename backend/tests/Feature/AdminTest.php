@@ -55,15 +55,17 @@ class AdminTest extends TestCase
     {
         $admin = User::factory()->admin()->create();
         $customers = User::factory()->count(3)->create();
-        WebsiteRequest::factory()->create(['user_id' => $customers[0]->id, 'status' => WebsiteRequestStatus::Pending]);
-        WebsiteRequest::factory()->create(['user_id' => $customers[1]->id, 'status' => WebsiteRequestStatus::Reviewing]);
+        WebsiteRequest::factory()->create(['user_id' => $customers[0]->id, 'status' => WebsiteRequestStatus::PendingReview]);
+        WebsiteRequest::factory()->create(['user_id' => $customers[1]->id, 'status' => WebsiteRequestStatus::UnderReview]);
 
         $this->actingAs($admin)->getJson('/api/v1/admin/dashboard')
             ->assertOk()
             ->assertJsonPath('data.stats.total_customers', 3)
             ->assertJsonPath('data.stats.total_requests', 2)
-            ->assertJsonPath('data.stats.by_status.pending', 1)
-            ->assertJsonPath('data.stats.by_status.reviewing', 1)
+            ->assertJsonPath('data.stats.by_status.pending_review', 1)
+            ->assertJsonPath('data.stats.by_status.under_review', 1)
+            ->assertJsonPath('data.stats.total_projects', 0)
+            ->assertJsonPath('data.stats.total_stores', 0)
             ->assertJsonCount(3, 'data.recent_customers');
     }
 
@@ -154,17 +156,17 @@ class AdminTest extends TestCase
     {
         $admin = User::factory()->admin()->create();
         $customer = User::factory()->create();
-        WebsiteRequest::factory()->create(['user_id' => $customer->id, 'status' => WebsiteRequestStatus::Pending]);
-        WebsiteRequest::factory()->create(['user_id' => $customer->id, 'status' => WebsiteRequestStatus::Accepted]);
+        WebsiteRequest::factory()->create(['user_id' => $customer->id, 'status' => WebsiteRequestStatus::PendingReview]);
+        WebsiteRequest::factory()->create(['user_id' => $customer->id, 'status' => WebsiteRequestStatus::Approved]);
 
         $this->actingAs($admin)->getJson('/api/v1/admin/website-requests')
             ->assertOk()
             ->assertJsonPath('meta.total', 2);
 
-        $this->actingAs($admin)->getJson('/api/v1/admin/website-requests?status=accepted')
+        $this->actingAs($admin)->getJson('/api/v1/admin/website-requests?status=approved')
             ->assertOk()
             ->assertJsonPath('meta.total', 1)
-            ->assertJsonPath('data.0.status', 'accepted');
+            ->assertJsonPath('data.0.status', 'approved');
     }
 
     public function test_the_admin_can_filter_requests_by_type(): void
@@ -193,9 +195,9 @@ class AdminTest extends TestCase
         $websiteRequest = WebsiteRequest::factory()->create(['user_id' => $customer->id]);
 
         $this->actingAs($admin)
-            ->patchJson("/api/v1/admin/website-requests/{$websiteRequest->id}/status", ['status' => 'reviewing'])
+            ->patchJson("/api/v1/admin/website-requests/{$websiteRequest->id}/status", ['status' => 'under_review'])
             ->assertOk()
-            ->assertJsonPath('data.status', 'reviewing');
+            ->assertJsonPath('data.status', 'under_review');
 
         $this->actingAs($admin)
             ->postJson("/api/v1/admin/website-requests/{$websiteRequest->id}/notes", ['note' => 'تماس تلفنی انجام شد.'])
@@ -207,7 +209,7 @@ class AdminTest extends TestCase
         $this->actingAs($customer)
             ->getJson("/api/v1/website-requests/{$websiteRequest->id}")
             ->assertOk()
-            ->assertJsonPath('data.status', 'reviewing')
+            ->assertJsonPath('data.status', 'under_review')
             ->assertJsonMissingPath('data.admin_notes');
     }
 
@@ -242,7 +244,7 @@ class AdminTest extends TestCase
                 'password_confirmation' => 'new-secret-1234',
             ])
             ->assertOk()
-            ->assertJsonPath('data.status', 'completed');
+            ->assertJsonPath('data.status', 'approved');
 
         $this->assertTrue(password_verify('new-secret-1234', $customer->fresh()->password));
         $this->assertStringContainsString('رمز عبور', $websiteRequest->fresh()->admin_notes);
@@ -265,7 +267,7 @@ class AdminTest extends TestCase
                 'username' => 'New.Name',
             ])
             ->assertOk()
-            ->assertJsonPath('data.status', 'completed')
+            ->assertJsonPath('data.status', 'approved')
             ->assertJsonPath('data.customer.username', 'new.name');
 
         $this->assertSame('new.name', $customer->fresh()->username);

@@ -24,22 +24,51 @@ connects to MySQL. All persistent data lives in the local MySQL database `tanior
 
 **Customer area**
 - Registration (first name, last name, username, mobile, optional email, password).
-- Login with username and password, logout.
-- Dashboard: welcome, profile summary, total/pending/in-progress/completed counts, recent requests.
-- Website development request form (business name, activity, website type, optional description).
-- Request list, request detail with submission date and status timeline.
+- Login with username and password, logout. Financial panel with invoices and Jalali dates.
+- Dashboard: welcome, profile summary, request status counts, project and website counts, recent requests.
+- Website request form: website title, business name, activity, address, website type, description,
+  and up to 5 contact numbers (title, phone, order). Contacts are stored in a relational table.
+- Request list, request detail with status timeline and contacts. Customer can edit or cancel a
+  request while its status allows it (pending_review, under_review, reviewed).
+- Projects list and websites (store) list for the logged-in customer only.
 - Profile editing, password change, logout.
-- Customers only ever see their own requests.
+- Customers only ever see their own records (requests, projects, stores, invoices).
 
 **Administration**
-- Admin login and dashboard (customers, requests, per-status counts, recent registrations, recent requests).
-- Customer list with search and pagination, customer detail with per-status statistics.
-- Request list with search, status filter and pagination, request detail.
-- Status update and private internal notes.
-- All permissions enforced by Laravel (middleware, policies, validation).
+- Admin/staff login and dashboard (customers, requests, projects, websites, per-status counts).
+- Customer list/search, customer detail with account management and invoices.
+- Request management: list with search, type/status filter and submission date filter (Jalali
+  datepicker), detail page where the administrator can edit website information, add/edit/remove
+  contacts (max 5), change status, approve/reject, add private internal notes, and view the audit
+  history of all changes.
+- Project foundation: list, create from an approved request, edit status, dates and assigned staff.
+- Store (customer website) foundation: list, create for a customer/project, edit, activate or
+  deactivate, primary domain registration and validation against registered domains.
+- Permission-based access: admin, customer, and future staff roles (manager, support_staff,
+  developer) mapped to gates in `UserRole::abilities()`.
+- All permissions enforced by Laravel (middleware, gates, policies, validation).
+- Module management on each Store: view installed/available modules, version and migration
+  status, assign GoldShop, activate, deactivate, reactivate and detach without deleting data.
 
-**Not implemented on purpose** (future modules): Projects, Websites, billing, messaging,
-multi-tenant subdomains. A request does not create a project or a website.
+**GoldShop module (first business module)**
+- Trusted module under `backend/app/Modules/GoldShop` with `module.json`, central migrations,
+  models, services, requests, resources, policy and controllers.
+- Installed once in the central database with `php artisan modules:install gold-shop`; assigning
+  it to Store A or Store B reuses the same tables and isolates data by `store_id`.
+- Per-Store categories (parent/child), products (weight DECIMAL, purity 750/916/999, workmanship
+  percentage/per-gram/fixed), validated image uploads and GoldShop settings with safe defaults.
+- Customer menu "فروشگاه طلا" appears only for Stores with an active GoldShop assignment.
+  Pages cover overview, categories, products, product create/edit, images and settings.
+- Tenant isolation enforced by route Store scoping, module-active middleware, policy and
+  validation. Deactivation/detachment never deletes GoldShop data.
+
+**Not implemented on purpose** (future phases): orders, payments, accounting, inventory
+movements, live gold pricing, tickets, notifications, DNS automation, SSL provisioning. A request
+never creates a project, store or module assignment, and a Store creation never auto-assigns
+modules. A future website-category system can reuse the `website_categories` identifiers in the
+GoldShop manifest; no category table exists yet.
+
+See [docs/database.md](docs/database.md) for the schema and [docs/api.md](docs/api.md) for the API.
 
 ## Requirements
 
@@ -59,6 +88,8 @@ cd backend
 cp .env.example .env               # then set APP_KEY, DB_* and ADMIN_* values
 php artisan key:generate
 php artisan migrate --seed
+php artisan modules:install gold-shop   # one-time module install in the central database
+php artisan storage:link                # public URL for uploaded GoldShop images
 php artisan serve --host=127.0.0.1 --port=8000
 
 # 3. Frontend (second terminal)
@@ -114,7 +145,10 @@ php artisan test
 
 The suite covers registration, login, logout, request submission, ownership isolation,
 admin access rules, status updates, notes privacy, dashboard statistics, search and filtering.
-It runs on in-memory SQLite, so it never touches the MySQL data.
+GoldShop tests cover one-time installation and migration history, idempotent assignment and
+settings preservation, activation/deactivation, cross-store isolation, business validation,
+image handling and staff permissions. It runs on in-memory SQLite, so it never touches the
+MySQL data. Frontend checks: `cd frontend && npx tsc --noEmit && npm run build`.
 
 ## API overview (`/api/v1`)
 
@@ -125,15 +159,31 @@ It runs on in-memory SQLite, so it never touches the MySQL data.
 | GET | `/auth/user`, `/profile`, `/dashboard` | customer |
 | PUT | `/profile`, `/profile/password` | customer |
 | GET/POST | `/website-requests` | customer |
-| GET | `/website-requests/{id}` | owner only |
+| GET/PATCH | `/website-requests/{id}` | owner only, while editable |
+| POST | `/website-requests/{id}/cancel` | owner only, while cancellable |
+| GET | `/projects`, `/projects/{id}` | owner only |
+| GET | `/stores`, `/stores/{id}` | owner only |
+| GET | `/invoices` | owner only |
 | POST | `/admin/auth/login` | public |
-| GET | `/admin/auth/user`, `/admin/dashboard` | admin |
-| GET | `/admin/customers`, `/admin/customers/{id}` | admin |
-| GET | `/admin/website-requests`, `/admin/website-requests/{id}` | admin |
-| PATCH | `/admin/website-requests/{id}/status` | admin |
-| POST | `/admin/website-requests/{id}/notes` | admin |
+| GET | `/admin/auth/user`, `/admin/dashboard` | admin/staff |
+| GET | `/admin/customers`, `/admin/customers/{id}` | manage-customers |
+| GET | `/admin/website-requests`, `/admin/website-requests/{id}` | manage-requests |
+| PATCH | `/admin/website-requests/{id}` | manage-requests |
+| PATCH | `/admin/website-requests/{id}/status` | manage-requests |
+| POST | `/admin/website-requests/{id}/notes` | manage-requests |
+| GET/POST | `/admin/projects`, `/admin/projects/{id}` | manage-projects |
+| GET/POST | `/admin/stores`, `/admin/stores/{id}` | manage-stores |
+| GET/POST | `/admin/stores/{id}/modules` | manage-stores (assign installed module) |
+| PATCH/DELETE | `/admin/stores/{id}/modules/{slug}` | manage-stores (activate/deactivate/detach) |
+| GET/POST | `/stores/{store}/gold-shop/categories` | owner + active GoldShop |
+| PATCH/DELETE | `/stores/{store}/gold-shop/categories/{id}` | owner + active GoldShop |
+| GET/POST | `/stores/{store}/gold-shop/products` | owner + active GoldShop |
+| GET/PATCH/DELETE | `/stores/{store}/gold-shop/products/{id}` | owner + active GoldShop |
+| POST/PATCH/DELETE | `/stores/{store}/gold-shop/products/{id}/images` | owner + active GoldShop |
+| GET/PATCH | `/stores/{store}/gold-shop/settings` | owner + active GoldShop |
 
-Full details: [docs/architecture.md](docs/architecture.md).
+Full details: [docs/architecture.md](docs/architecture.md), [docs/database.md](docs/database.md)
+and [docs/api.md](docs/api.md).
 
 ## Project structure
 
@@ -143,6 +193,8 @@ tanior/
 ├── frontend/           Next.js application (public site, customer, admin)
 ├── docs/
 │   ├── architecture.md Product and technical architecture
+│   ├── database.md     Schema, relationships and data rules
+│   ├── api.md          API endpoints, payloads and authorization gates
 │   ├── LOCAL_SETUP.md  XAMPP MySQL local setup and troubleshooting
 │   ├── setup.md        Installation and run instructions
 │   └── screenshots/    Screenshots of the running application

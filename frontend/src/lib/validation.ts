@@ -51,11 +51,17 @@ export const requestTypeValues = [
   "general",
 ] as const;
 
+export const requestContactSchema = z.object({
+  title: z.string().trim().min(1, "عنوان شماره تماس را وارد کنید.").max(100, "عنوان حداکثر ۱۰۰ کاراکتر است."),
+  phone_number: z.string().trim().min(1, "شماره تماس را وارد کنید.").max(20, "شماره تماس حداکثر ۲۰ کاراکتر است."),
+});
+
 export const websiteRequestSchema = z
   .object({
     type: z.enum(requestTypeValues, {
       message: "نوع درخواست را انتخاب کنید.",
     }),
+    site_title: z.string().trim().max(150, "عنوان وب‌سایت حداکثر ۱۵۰ کاراکتر است.").optional(),
     business_name: z
       .string()
       .trim()
@@ -66,18 +72,29 @@ export const websiteRequestSchema = z
       .trim()
       .max(150, "زمینه فعالیت حداکثر ۱۵۰ کاراکتر است.")
       .optional(),
+    business_address: z.string().trim().max(500, "نشانی حداکثر ۵۰۰ کاراکتر است.").optional(),
     website_type: z.enum(websiteTypeValues, {
       message: "نوع وب‌سایت را انتخاب کنید.",
     }),
     description: z.string().trim().max(2000, "توضیحات حداکثر ۲۰۰۰ کاراکتر است.").optional(),
+    contacts: z
+      .array(requestContactSchema)
+      .max(5, "حداکثر ۵ شماره تماس می‌توانید ثبت کنید.")
+      .optional(),
   })
   .superRefine((data, ctx) => {
     if (data.type === "website_design") {
+      if (!data.site_title) {
+        ctx.addIssue({ code: "custom", path: ["site_title"], message: "عنوان وب‌سایت را وارد کنید." });
+      }
       if (!data.business_name) {
         ctx.addIssue({ code: "custom", path: ["business_name"], message: "نام کسب‌وکار را وارد کنید." });
       }
       if (!data.business_activity) {
         ctx.addIssue({ code: "custom", path: ["business_activity"], message: "زمینه فعالیت را وارد کنید." });
+      }
+      if (!data.business_address) {
+        ctx.addIssue({ code: "custom", path: ["business_address"], message: "نشانی کسب‌وکار را وارد کنید." });
       }
       return;
     }

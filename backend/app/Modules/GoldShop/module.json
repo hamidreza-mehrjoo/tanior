@@ -1,0 +1,24 @@
+{
+  "id": "gold-shop",
+  "name": "GoldShop",
+  "name_fa": "فروشگاه طلا",
+  "version": "1.0.0",
+  "description": "ماژول مدیریت دسته‌بندی‌ها، محصولات طلا و تنظیمات فروشگاه طلا برای هر وب‌سایت.",
+  "category": "ecommerce",
+  "website_categories": ["ecommerce", "jewelry"],
+  "permissions": [
+    "gold-shop.access",
+    "gold-shop.categories.manage",
+    "gold-shop.products.manage",
+    "gold-shop.images.manage",
+    "gold-shop.settings.manage"
+  ],
+  "dependencies": [],
+  "migrations": "Database/Migrations",
+  "compatibility": {
+    "tanior_core": ">=1.0.0",
+    "laravel": ">=13.0",
+    "php": ">=8.3"
+  },
+  "initializer": "App\\Modules\\GoldShop\\Services\\GoldShopStoreInitializer"
+}

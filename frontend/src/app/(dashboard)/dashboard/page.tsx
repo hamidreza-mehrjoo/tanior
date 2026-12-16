@@ -6,6 +6,8 @@ import {
   CheckCircle2,
   Clock3,
   FileText,
+  FolderKanban,
+  Globe,
   PlusCircle,
   Sparkles,
   Timer,
@@ -61,11 +63,13 @@ export default function DashboardPage() {
         <ErrorBlock message={error} onRetry={reload} />
       ) : (
         <>
-          <section aria-label="آمار درخواست‌ها" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <section aria-label="آمار درخواست‌ها" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
             <StatCard label="کل درخواست‌ها" value={stats?.total ?? 0} icon={FileText} tone="brand" />
-            <StatCard label="در انتظار بررسی" value={stats?.pending ?? 0} icon={Clock3} tone="amber" />
-            <StatCard label="در حال انجام" value={stats?.in_progress ?? 0} icon={Timer} tone="sky" />
-            <StatCard label="تکمیل شده" value={stats?.completed ?? 0} icon={CheckCircle2} tone="emerald" />
+            <StatCard label="در انتظار بررسی" value={stats?.pending_review ?? 0} icon={Clock3} tone="amber" />
+            <StatCard label="در جریان" value={stats?.active ?? 0} icon={Timer} tone="sky" />
+            <StatCard label="تأیید شده" value={stats?.approved ?? 0} icon={CheckCircle2} tone="emerald" />
+            <StatCard label="پروژه‌ها" value={stats?.projects ?? 0} icon={FolderKanban} tone="slate" />
+            <StatCard label="وب‌سایت‌ها" value={stats?.stores ?? 0} icon={Globe} tone="rose" />
           </section>
 
           <div className="grid gap-5 lg:grid-cols-[1.5fr_1fr]">
@@ -106,7 +110,7 @@ export default function DashboardPage() {
                       >
                         <div className="min-w-0">
                           <p className="truncate text-sm font-medium text-ink">
-                            {item.business_name ?? item.type_label}
+                            {item.site_title ?? item.business_name ?? item.type_label}
                           </p>
                           <p className="mt-1 text-xs text-muted-foreground">
                             {item.type_label} — {formatDate(item.submitted_at)}
@@ -164,7 +168,7 @@ export default function DashboardPage() {
                 <Link href="/dashboard/profile">ویرایش پروفایل</Link>
               </Button>
               <p className="mt-4 text-center text-[0.7rem] text-muted-foreground">
-                {toPersianDigits(stats?.active ?? 0)} درخواست در جریان دارید.
+                {toPersianDigits(stats?.active ?? 0)} درخواست در جریان و {toPersianDigits(stats?.approved ?? 0)} درخواست تأییدشده دارید.
               </p>
             </section>
           </div>

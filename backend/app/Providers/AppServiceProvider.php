@@ -4,7 +4,11 @@ namespace App\Providers;
 
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
+use App\Models\Store;
+use App\Models\User;
+use App\Modules\GoldShop\Policies\GoldShopPolicy;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
@@ -25,6 +29,14 @@ class AppServiceProvider extends ServiceProvider
     {
         Model::preventLazyLoading(! $this->app->isProduction());
         Model::preventSilentlyDiscardingAttributes(! $this->app->isProduction());
+
+        // Centralized, permission-based access for administrators and staff.
+        foreach (['access-admin', 'manage-customers', 'manage-requests', 'manage-projects', 'manage-stores', 'manage-gold-shop', 'manage-settings'] as $ability) {
+            Gate::define($ability, fn (User $user): bool => $user->hasAbility($ability));
+        }
+
+        Gate::define('gold-shop.access', fn (User $user, Store $store): bool => app(GoldShopPolicy::class)->access($user, $store));
+        Gate::define('gold-shop.manage', fn (User $user, Store $store): bool => $store->exists && $user->isStaff() && $user->hasAbility('manage-gold-shop'));
 
         RateLimiter::for('api', function (Request $request) {
             return Limit::perMinute(120)->by($request->user()?->id ?: $request->ip());

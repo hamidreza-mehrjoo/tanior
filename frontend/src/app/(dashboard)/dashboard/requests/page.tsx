@@ -78,7 +78,7 @@ export default function RequestsPage() {
                 {requests.map((item) => (
                   <TableRow key={item.id}>
                     <TableCell className="font-medium text-ink">
-                      {item.business_name ?? item.type_label}
+                      {item.site_title ?? item.business_name ?? item.type_label}
                     </TableCell>
                     <TableCell className="text-muted-foreground">{item.type_label}</TableCell>
                     <TableCell className="text-muted-foreground">{formatDate(item.submitted_at)}</TableCell>

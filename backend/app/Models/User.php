@@ -60,6 +60,22 @@ class User extends Authenticatable
         return $this->hasMany(Invoice::class);
     }
 
+    /**
+     * @return HasMany<Project, $this>
+     */
+    public function projects(): HasMany
+    {
+        return $this->hasMany(Project::class);
+    }
+
+    /**
+     * @return HasMany<Store, $this>
+     */
+    public function stores(): HasMany
+    {
+        return $this->hasMany(Store::class, 'customer_id');
+    }
+
     public function isAdmin(): bool
     {
         return $this->role === UserRole::Admin;
@@ -68,6 +84,16 @@ class User extends Authenticatable
     public function isCustomer(): bool
     {
         return $this->role === UserRole::Customer;
+    }
+
+    public function isStaff(): bool
+    {
+        return $this->role->allows('access-admin');
+    }
+
+    public function hasAbility(string $ability): bool
+    {
+        return $this->role->allows($ability);
     }
 
     protected function fullName(): Attribute

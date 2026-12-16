@@ -293,12 +293,12 @@ export default function AdminCustomerDetailPage() {
             <dl className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7">
               {[
                 { label: "کل", value: detail.stats.total },
-                { label: "در انتظار", value: detail.stats.pending },
-                { label: "در بررسی", value: detail.stats.reviewing },
-                { label: "پذیرفته", value: detail.stats.accepted },
+                { label: "در انتظار", value: detail.stats.pending_review },
+                { label: "در بررسی", value: detail.stats.under_review },
+                { label: "بررسی شده", value: detail.stats.reviewed },
+                { label: "تأیید شده", value: detail.stats.approved },
                 { label: "رد شده", value: detail.stats.rejected },
-                { label: "در انجام", value: detail.stats.in_progress },
-                { label: "تکمیل", value: detail.stats.completed },
+                { label: "لغو شده", value: detail.stats.cancelled },
               ].map((item) => (
                 <div key={item.label} className="rounded-xl border border-border bg-background p-3 text-center">
                   <dt className="text-[0.7rem] text-muted-foreground">{item.label}</dt>
@@ -313,7 +313,7 @@ export default function AdminCustomerDetailPage() {
               <div className="flex items-center gap-2">
                 <h2 className="text-sm font-semibold text-ink">وضعیت حساب مشتری</h2>
                 <StatusBadge
-                  status={detail.customer.is_active ? "accepted" : "rejected"}
+                  status={detail.customer.is_active ? "approved" : "rejected"}
                   label={detail.customer.is_active ? "فعال" : "غیرفعال"}
                 />
               </div>

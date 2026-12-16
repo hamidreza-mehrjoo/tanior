@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class WebsiteRequest extends Model
 {
@@ -18,11 +19,15 @@ class WebsiteRequest extends Model
 
     protected $fillable = [
         'type',
+        'site_title',
         'business_name',
         'business_activity',
+        'business_address',
         'website_type',
         'description',
         'status',
+        'reviewed_by',
+        'reviewed_at',
     ];
 
     /**
@@ -41,6 +46,7 @@ class WebsiteRequest extends Model
             'type' => RequestType::class,
             'website_type' => WebsiteType::class,
             'status' => WebsiteRequestStatus::class,
+            'reviewed_at' => 'datetime',
         ];
     }
 
@@ -50,6 +56,38 @@ class WebsiteRequest extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function reviewer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'reviewed_by');
+    }
+
+    /**
+     * @return HasMany<WebsiteRequestContact, $this>
+     */
+    public function contacts(): HasMany
+    {
+        return $this->hasMany(WebsiteRequestContact::class)->orderBy('sort_order')->orderBy('id');
+    }
+
+    /**
+     * @return HasMany<WebsiteRequestRevision, $this>
+     */
+    public function revisions(): HasMany
+    {
+        return $this->hasMany(WebsiteRequestRevision::class)->latest('id');
+    }
+
+    /**
+     * @return HasMany<Project, $this>
+     */
+    public function projects(): HasMany
+    {
+        return $this->hasMany(Project::class);
     }
 
     /**

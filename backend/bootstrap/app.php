@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureStoreModuleActive;
 use App\Http\Middleware\EnsureUserIsAdmin;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -18,6 +19,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             'admin' => EnsureUserIsAdmin::class,
+            'module.active' => EnsureStoreModuleActive::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

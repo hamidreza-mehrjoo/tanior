@@ -6,6 +6,9 @@ import { useState } from "react";
 import {
   ArrowUpRight,
   FileText,
+  FolderKanban,
+  Gem,
+  Globe,
   LayoutDashboard,
   Loader2,
   LogOut,
@@ -20,21 +23,35 @@ import { Logo } from "@/components/brand/logo";
 import { useSession } from "@/components/providers/session-provider";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useApiData } from "@/hooks/use-api-data";
+import type { Paginated, Store } from "@/lib/types";
 import { cn } from "@/lib/utils";
-
-const items = [
-  { label: "نمای کلی", href: "/dashboard", icon: LayoutDashboard },
-  { label: "درخواست‌ها", href: "/dashboard/requests", icon: FileText },
-  { label: "درخواست جدید", href: "/dashboard/requests/new", icon: PlusCircle },
-  { label: "مالی", href: "/dashboard/finance", icon: Wallet },
-  { label: "پروفایل من", href: "/dashboard/profile", icon: UserRound },
-];
 
 export function DashboardShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { user, loading, error, logout } = useSession();
   const [open, setOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
+  const { data: storesData } = useApiData<Paginated<Store>>("/stores?per_page=50");
+
+  const hasGoldShop = (storesData?.data ?? []).some(
+    (store) =>
+      store.status === "active" &&
+      (store.modules ?? []).some((module) => module.slug === "gold-shop" && module.is_active),
+  );
+
+  const items = [
+    { label: "نمای کلی", href: "/dashboard", icon: LayoutDashboard },
+    { label: "درخواست‌ها", href: "/dashboard/requests", icon: FileText },
+    { label: "درخواست جدید", href: "/dashboard/requests/new", icon: PlusCircle },
+    { label: "پروژه‌ها", href: "/dashboard/projects", icon: FolderKanban },
+    { label: "وب‌سایت‌ها", href: "/dashboard/websites", icon: Globe },
+    ...(hasGoldShop
+      ? [{ label: "فروشگاه طلا", href: "/dashboard/gold-shop", icon: Gem }]
+      : []),
+    { label: "مالی", href: "/dashboard/finance", icon: Wallet },
+    { label: "پروفایل من", href: "/dashboard/profile", icon: UserRound },
+  ];
 
   const isActive = (href: string) =>
     href === "/dashboard" ? pathname === href : pathname === href || (href !== "/dashboard/requests" && pathname.startsWith(`${href}/`));

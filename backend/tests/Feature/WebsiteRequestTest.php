@@ -18,21 +18,26 @@ class WebsiteRequestTest extends TestCase
 
         $response = $this->actingAs($user)->postJson('/api/v1/website-requests', [
             'type' => 'website_design',
+            'site_title' => 'کافه راز',
             'business_name' => 'کافه راز',
             'business_activity' => 'کافه و رستوران',
+            'business_address' => 'تهران، خیابان ولیعصر',
             'website_type' => 'corporate',
             'description' => 'یک وب‌سایت شرکتی با منوی دیجیتال می‌خواهم.',
         ]);
 
         $response->assertCreated()
-            ->assertJsonPath('data.status', 'pending')
+            ->assertJsonPath('data.status', 'pending_review')
             ->assertJsonPath('data.website_type_label', 'وب‌سایت شرکتی');
 
         $this->assertDatabaseHas('website_requests', [
             'user_id' => $user->id,
             'business_name' => 'کافه راز',
-            'status' => 'pending',
+            'status' => 'pending_review',
         ]);
+        $this->assertDatabaseCount('projects', 0);
+        $this->assertDatabaseCount('stores', 0);
+        $this->assertDatabaseCount('store_modules', 0);
     }
 
     public function test_a_request_requires_a_type(): void
@@ -52,7 +57,7 @@ class WebsiteRequestTest extends TestCase
             'type' => 'website_design',
         ])
             ->assertUnprocessable()
-            ->assertJsonValidationErrors(['business_name', 'business_activity', 'website_type']);
+            ->assertJsonValidationErrors(['site_title', 'business_name', 'business_activity', 'business_address', 'website_type']);
     }
 
     public function test_a_customer_can_submit_other_request_types(): void
@@ -140,14 +145,14 @@ class WebsiteRequestTest extends TestCase
     public function test_the_customer_dashboard_shows_request_statistics(): void
     {
         $user = User::factory()->create();
-        WebsiteRequest::factory()->create(['user_id' => $user->id, 'status' => WebsiteRequestStatus::Pending]);
-        WebsiteRequest::factory()->create(['user_id' => $user->id, 'status' => WebsiteRequestStatus::Completed]);
+        WebsiteRequest::factory()->create(['user_id' => $user->id, 'status' => WebsiteRequestStatus::PendingReview]);
+        WebsiteRequest::factory()->create(['user_id' => $user->id, 'status' => WebsiteRequestStatus::Approved]);
 
         $this->actingAs($user)->getJson('/api/v1/dashboard')
             ->assertOk()
             ->assertJsonPath('data.stats.total', 2)
-            ->assertJsonPath('data.stats.pending', 1)
-            ->assertJsonPath('data.stats.completed', 1)
+            ->assertJsonPath('data.stats.pending_review', 1)
+            ->assertJsonPath('data.stats.approved', 1)
             ->assertJsonCount(2, 'data.recent_requests');
     }
 }

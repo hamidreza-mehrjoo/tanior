@@ -10,6 +10,7 @@ import { Pagination } from "@/components/shared/pagination";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { JalaliDatePicker } from "@/components/ui/jalali-date-picker";
 import { NativeSelect } from "@/components/ui/native-select";
 import {
   Table,
@@ -28,6 +29,8 @@ export default function AdminRequestsPage() {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
   const [type, setType] = useState("");
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
   const [page, setPage] = useState(1);
   const debouncedSearch = useDebouncedValue(search);
 
@@ -35,6 +38,8 @@ export default function AdminRequestsPage() {
   if (debouncedSearch.trim()) query.set("search", debouncedSearch.trim());
   if (status) query.set("status", status);
   if (type) query.set("type", type);
+  if (dateFrom) query.set("date_from", dateFrom);
+  if (dateTo) query.set("date_to", dateTo);
 
   const { data, loading, error, reload } = useApiData<Paginated<AdminWebsiteRequest>>(
     `/admin/website-requests?${query.toString()}`,
@@ -48,11 +53,11 @@ export default function AdminRequestsPage() {
           <p className="mt-1 text-sm text-muted-foreground">
             {data
               ? `${toPersianDigits(data.meta.total)} درخواست با فیلتر فعلی پیدا شد.`
-              : "بررسی، تغییر وضعیت و ثبت یادداشت داخلی برای درخواست‌ها"}
+              : "بررسی، ویرایش، تغییر وضعیت و ثبت یادداشت داخلی برای درخواست‌ها"}
           </p>
         </div>
-        <div className="flex flex-col gap-3 sm:flex-row">
-          <div className="relative flex-1">
+        <div className="flex flex-col gap-3 lg:flex-row lg:flex-wrap">
+          <div className="relative min-w-56 flex-1">
             <Search
               className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground"
               aria-hidden="true"
@@ -63,12 +68,12 @@ export default function AdminRequestsPage() {
                 setSearch(event.target.value);
                 setPage(1);
               }}
-              placeholder="جست‌وجوی کسب‌وکار، فعالیت یا مشتری"
+              placeholder="جست‌وجوی عنوان سایت، کسب‌وکار، نشانی یا مشتری"
               className="pr-9"
               aria-label="جست‌وجوی درخواست‌ها"
             />
           </div>
-          <div className="w-full sm:w-52">
+          <div className="w-full lg:w-44">
             <NativeSelect
               value={type}
               onChange={(event) => {
@@ -85,7 +90,7 @@ export default function AdminRequestsPage() {
               ))}
             </NativeSelect>
           </div>
-          <div className="w-full sm:w-52">
+          <div className="w-full lg:w-44">
             <NativeSelect
               value={status}
               onChange={(event) => {
@@ -102,6 +107,26 @@ export default function AdminRequestsPage() {
               ))}
             </NativeSelect>
           </div>
+          <div className="w-full lg:w-44">
+            <JalaliDatePicker
+              value={dateFrom}
+              onChange={(value) => {
+                setDateFrom(value);
+                setPage(1);
+              }}
+              placeholder="از تاریخ ثبت"
+            />
+          </div>
+          <div className="w-full lg:w-44">
+            <JalaliDatePicker
+              value={dateTo}
+              onChange={(value) => {
+                setDateTo(value);
+                setPage(1);
+              }}
+              placeholder="تا تاریخ ثبت"
+            />
+          </div>
         </div>
       </header>
 
@@ -113,7 +138,7 @@ export default function AdminRequestsPage() {
         <EmptyState
           icon={ClipboardList}
           title="درخواستی با این فیلتر پیدا نشد"
-          description="عبارت جست‌وجو یا فیلتر وضعیت را تغییر دهید."
+          description="عبارت جست‌وجو یا فیلترها را تغییر دهید."
         />
       ) : (
         <>
@@ -134,7 +159,7 @@ export default function AdminRequestsPage() {
                   <TableRow key={item.id}>
                     <TableCell>
                       <p className="font-medium text-ink">
-                        {item.business_name ?? item.type_label}
+                        {item.site_title ?? item.business_name ?? item.type_label}
                       </p>
                       <p className="max-w-64 truncate text-xs text-muted-foreground">
                         {item.business_activity ?? item.description ?? "—"}

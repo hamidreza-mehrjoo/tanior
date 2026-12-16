@@ -6,10 +6,9 @@ use App\Enums\WebsiteRequestStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\AdminWebsiteRequestResource;
 use App\Http\Resources\CustomerResource;
-use App\Models\User;
-use App\Models\WebsiteRequest;
-use Illuminate\Http\JsonResponse;
 use App\Http\Resources\UserResource;
+use App\Models\User;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\Auth;
@@ -57,6 +56,7 @@ class CustomerController extends Controller
         }
 
         $requests = $customer->websiteRequests()
+            ->with(['user', 'contacts'])
             ->latest()
             ->paginate(10)
             ->withQueryString();
@@ -66,12 +66,14 @@ class CustomerController extends Controller
                 'customer' => new CustomerResource($customer->loadCount('websiteRequests')),
                 'stats' => [
                     'total' => array_sum($byStatus),
-                    'pending' => $byStatus['pending'],
-                    'reviewing' => $byStatus['reviewing'],
-                    'accepted' => $byStatus['accepted'],
+                    'pending_review' => $byStatus['pending_review'],
+                    'under_review' => $byStatus['under_review'],
+                    'reviewed' => $byStatus['reviewed'],
+                    'approved' => $byStatus['approved'],
                     'rejected' => $byStatus['rejected'],
-                    'in_progress' => $byStatus['in_progress'],
-                    'completed' => $byStatus['completed'],
+                    'cancelled' => $byStatus['cancelled'],
+                    'projects' => $customer->projects()->count(),
+                    'stores' => $customer->stores()->count(),
                 ],
                 'requests' => [
                     'data' => AdminWebsiteRequestResource::collection($requests->items()),

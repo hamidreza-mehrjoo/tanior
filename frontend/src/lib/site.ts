@@ -1,4 +1,4 @@
-import type { RequestStatus, RequestType, WebsiteType } from "./types";
+import type { ProjectStatus, RequestStatus, RequestType, StoreStatus, WebsiteType } from "./types";
 
 export const site = {
   name: "تانیور",
@@ -241,10 +241,47 @@ export const faq = [
 ];
 
 export const statusOptions: { value: RequestStatus; label: string }[] = [
-  { value: "pending", label: "در انتظار بررسی" },
-  { value: "reviewing", label: "در حال بررسی" },
-  { value: "accepted", label: "پذیرفته شده" },
+  { value: "pending_review", label: "در انتظار بررسی" },
+  { value: "under_review", label: "در حال بررسی" },
+  { value: "reviewed", label: "بررسی شده" },
+  { value: "approved", label: "تأیید شده" },
   { value: "rejected", label: "رد شده" },
-  { value: "in_progress", label: "در حال انجام" },
+  { value: "cancelled", label: "لغو شده" },
+];
+
+export const projectStatusOptions: { value: ProjectStatus; label: string }[] = [
+  { value: "pending", label: "در انتظار شروع" },
+  { value: "planning", label: "برنامه‌ریزی" },
+  { value: "designing", label: "طراحی" },
+  { value: "developing", label: "توسعه" },
+  { value: "testing", label: "آزمایش و تست" },
+  { value: "ready_for_delivery", label: "آماده تحویل" },
   { value: "completed", label: "تکمیل شده" },
+  { value: "cancelled", label: "لغو شده" },
+];
+
+export const storeStatusOptions: { value: StoreStatus; label: string }[] = [
+  { value: "active", label: "فعال" },
+  { value: "inactive", label: "غیرفعال" },
+];
+
+export const goldWorkmanshipOptions: {
+  value: import("./types").GoldWorkmanshipType;
+  label: string;
+}[] = [
+  { value: "percentage", label: "درصدی" },
+  { value: "per_gram", label: "به ازای هر گرم" },
+  { value: "fixed", label: "مبلغ ثابت" },
+];
+
+export const goldWorkmanshipLabels: Record<string, string> = {
+  percentage: "درصدی",
+  per_gram: "به ازای هر گرم",
+  fixed: "مبلغ ثابت",
+};
+
+export const goldCurrencyOptions = [
+  { value: "IRT", label: "تومان (IRT)" },
+  { value: "USD", label: "دلار (USD)" },
+  { value: "EUR", label: "یورو (EUR)" },
 ];

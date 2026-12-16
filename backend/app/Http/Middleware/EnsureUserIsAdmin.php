@@ -13,8 +13,8 @@ class EnsureUserIsAdmin
      */
     public function handle(Request $request, Closure $next): Response
     {
-        if (! $request->user()?->isAdmin()) {
-            abort(403, 'این بخش فقط برای مدیران تانیور قابل دسترسی است.');
+        if (! $request->user()?->isStaff()) {
+            abort(403, 'این بخش فقط برای مدیران و کارکنان مجاز تانیور قابل دسترسی است.');
         }
 
         return $next($request);

@@ -7,7 +7,8 @@ import {
   ClipboardList,
   Clock3,
   Eye,
-  Timer,
+  FolderKanban,
+  Globe,
   Users,
 } from "lucide-react";
 
@@ -46,33 +47,29 @@ export default function AdminDashboardPage() {
         <ErrorBlock message={error} onRetry={reload} />
       ) : (
         <>
-          <section aria-label="آمار کلی" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+          <section aria-label="آمار کلی" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <StatCard label="کل مشتریان" value={stats?.total_customers ?? 0} icon={Users} tone="brand" />
             <StatCard label="کل درخواست‌ها" value={stats?.total_requests ?? 0} icon={ClipboardList} tone="slate" />
             <StatCard
               label="در انتظار بررسی"
-              value={stats?.by_status.pending ?? 0}
+              value={stats?.by_status.pending_review ?? 0}
               icon={Clock3}
               tone="amber"
             />
             <StatCard
               label="در حال بررسی"
-              value={stats?.by_status.reviewing ?? 0}
+              value={stats?.by_status.under_review ?? 0}
               icon={Eye}
               tone="sky"
             />
             <StatCard
-              label="پذیرفته شده"
-              value={stats?.by_status.accepted ?? 0}
-              icon={Timer}
-              tone="brand"
-            />
-            <StatCard
-              label="تکمیل شده"
-              value={stats?.by_status.completed ?? 0}
+              label="تأیید شده"
+              value={stats?.by_status.approved ?? 0}
               icon={CheckCircle2}
               tone="emerald"
             />
+            <StatCard label="کل پروژه‌ها" value={stats?.total_projects ?? 0} icon={FolderKanban} tone="slate" />
+            <StatCard label="کل وب‌سایت‌ها" value={stats?.total_stores ?? 0} icon={Globe} tone="rose" />
           </section>
 
           <div className="grid gap-5 lg:grid-cols-2">
@@ -133,7 +130,7 @@ export default function AdminDashboardPage() {
                       >
                         <div className="min-w-0">
                           <p className="truncate text-sm font-medium text-ink">
-                            {item.business_name ?? item.type_label}
+                            {item.site_title ?? item.business_name ?? item.type_label}
                           </p>
                           <p className="truncate text-xs text-muted-foreground">
                             {item.customer?.full_name} — {item.type_label}

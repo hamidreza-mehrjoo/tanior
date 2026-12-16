@@ -1,4 +1,4 @@
-import type { RequestStatus } from "./types";
+import type { ProjectStatus, RequestStatus, StoreStatus } from "./types";
 
 const dateFormatter = new Intl.DateTimeFormat("fa-IR", {
   year: "numeric",
@@ -69,14 +69,29 @@ export function toPersianDigits(input: string | number): string {
   return String(input).replace(/\d/g, (digit) => "۰۱۲۳۴۵۶۷۸۹"[Number(digit)]);
 }
 
-export const statusVariant: Record<
-  RequestStatus,
-  "default" | "secondary" | "outline" | "soft" | "success" | "warning" | "danger" | "info"
-> = {
-  pending: "warning",
-  reviewing: "info",
-  accepted: "soft",
+type BadgeVariant = "default" | "secondary" | "outline" | "soft" | "success" | "warning" | "danger" | "info";
+
+export const statusVariant: Record<RequestStatus, BadgeVariant> = {
+  pending_review: "warning",
+  under_review: "info",
+  reviewed: "soft",
+  approved: "success",
   rejected: "danger",
-  in_progress: "secondary",
+  cancelled: "secondary",
+};
+
+export const projectStatusVariant: Record<ProjectStatus, BadgeVariant> = {
+  pending: "secondary",
+  planning: "info",
+  designing: "soft",
+  developing: "warning",
+  testing: "info",
+  ready_for_delivery: "default",
   completed: "success",
+  cancelled: "danger",
+};
+
+export const storeStatusVariant: Record<StoreStatus, BadgeVariant> = {
+  active: "success",
+  inactive: "danger",
 };

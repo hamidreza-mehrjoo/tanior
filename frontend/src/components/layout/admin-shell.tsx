@@ -6,6 +6,8 @@ import { useState } from "react";
 import {
   ArrowUpRight,
   ClipboardList,
+  FolderKanban,
+  Globe,
   LayoutDashboard,
   Loader2,
   LogOut,
@@ -25,6 +27,8 @@ const items = [
   { label: "داشبورد", href: "/admin", icon: LayoutDashboard },
   { label: "مشتریان", href: "/admin/customers", icon: Users },
   { label: "درخواست‌ها", href: "/admin/requests", icon: ClipboardList },
+  { label: "پروژه‌ها", href: "/admin/projects", icon: FolderKanban },
+  { label: "وب‌سایت‌ها", href: "/admin/stores", icon: Globe },
 ];
 
 export function AdminShell({ children }: { children: React.ReactNode }) {

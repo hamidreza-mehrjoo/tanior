@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Api\V1;
 use App\Enums\WebsiteRequestStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\WebsiteRequestResource;
+use App\Models\Project;
+use App\Models\Store;
 use App\Models\WebsiteRequest;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -27,6 +29,7 @@ class DashboardController extends Controller
         }
 
         $recent = WebsiteRequest::query()
+            ->with('contacts')
             ->forUser($user)
             ->latest()
             ->limit(5)
@@ -36,13 +39,15 @@ class DashboardController extends Controller
             'data' => [
                 'stats' => [
                     'total' => array_sum($byStatus),
-                    'pending' => $byStatus['pending'],
-                    'reviewing' => $byStatus['reviewing'],
-                    'accepted' => $byStatus['accepted'],
+                    'pending_review' => $byStatus['pending_review'],
+                    'under_review' => $byStatus['under_review'],
+                    'reviewed' => $byStatus['reviewed'],
+                    'approved' => $byStatus['approved'],
                     'rejected' => $byStatus['rejected'],
-                    'in_progress' => $byStatus['in_progress'],
-                    'completed' => $byStatus['completed'],
-                    'active' => $byStatus['pending'] + $byStatus['reviewing'] + $byStatus['in_progress'],
+                    'cancelled' => $byStatus['cancelled'],
+                    'active' => $byStatus['pending_review'] + $byStatus['under_review'] + $byStatus['reviewed'],
+                    'projects' => Project::query()->forCustomer($user)->count(),
+                    'stores' => Store::query()->forCustomer($user)->count(),
                 ],
                 'recent_requests' => WebsiteRequestResource::collection($recent),
             ],
