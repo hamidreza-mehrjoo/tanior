@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1\Admin;
 use App\Enums\RequestType;
 use App\Enums\WebsiteRequestStatus;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\V1\Admin\ApplyAccountChangeRequest;
 use App\Http\Requests\Api\V1\Admin\StoreRequestNoteRequest;
 use App\Http\Requests\Api\V1\Admin\UpdateRequestStatusRequest;
 use App\Http\Resources\AdminWebsiteRequestResource;
@@ -12,6 +13,7 @@ use App\Models\WebsiteRequest;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Validation\ValidationException;
 
 class WebsiteRequestController extends Controller
 {
@@ -68,16 +70,55 @@ class WebsiteRequestController extends Controller
 
     public function storeNote(StoreRequestNoteRequest $request, WebsiteRequest $websiteRequest): JsonResponse
     {
-        $entry = '['.now()->format('Y-m-d H:i').'] '.$request->string('note')->toString();
-
-        $websiteRequest->forceFill([
-            'admin_notes' => trim(($websiteRequest->admin_notes ? $websiteRequest->admin_notes."\n" : '').$entry),
-        ])->save();
+        $this->appendNote($websiteRequest, $request->string('note')->toString());
 
         return response()->json([
             'message' => 'یادداشت داخلی ثبت شد.',
             'data' => new AdminWebsiteRequestResource($websiteRequest->load('user')),
         ]);
+    }
+
+    /**
+     * Apply a real account change for password and username requests.
+     */
+    public function applyAccountChange(ApplyAccountChangeRequest $request, WebsiteRequest $websiteRequest): JsonResponse
+    {
+        $customer = $websiteRequest->user;
+
+        if (! $customer) {
+            abort(404, 'مشتری این درخواست پیدا نشد.');
+        }
+
+        if ($websiteRequest->type === RequestType::PasswordChange) {
+            $customer->update(['password' => $request->string('password')->toString()]);
+            $message = 'رمز عبور مشتری تغییر کرد.';
+            $this->appendNote($websiteRequest, 'رمز عبور مشتری توسط مدیر تغییر کرد.');
+        } elseif ($websiteRequest->type === RequestType::UsernameChange) {
+            $previous = $customer->username;
+            $customer->update(['username' => $request->string('username')->toString()]);
+            $message = 'نام کاربری مشتری از «'.$previous.'» به «'.$customer->username.'» تغییر کرد.';
+            $this->appendNote($websiteRequest, $message);
+        } else {
+            throw ValidationException::withMessages([
+                'type' => 'برای این نوع درخواست امکان اعمال تغییر حساب وجود ندارد.',
+            ]);
+        }
+
+        $websiteRequest->update(['status' => WebsiteRequestStatus::Completed]);
+
+        return response()->json([
+            'message' => $message,
+            'data' => new AdminWebsiteRequestResource($websiteRequest->fresh()->load('user')),
+        ]);
+    }
+
+    private function appendNote(WebsiteRequest $websiteRequest, string $note): void
+    {
+        $entry = '['.now()->format('Y-m-d H:i').'] '.$note;
+
+        $websiteRequest->forceFill([
+            'admin_notes' => trim(($websiteRequest->admin_notes ? $websiteRequest->admin_notes."\n" : '').$entry),
+        ])->save();
     }
 
     private function perPage(Request $request): int

@@ -150,4 +150,100 @@ class AdminTest extends TestCase
             ->assertJsonPath('data.stats.total', 2)
             ->assertJsonPath('data.requests.meta.total', 2);
     }
+
+    public function test_the_admin_can_apply_a_password_change_request(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $customer = User::factory()->create(['password' => 'old-secret-1234']);
+        $websiteRequest = WebsiteRequest::factory()->create([
+            'user_id' => $customer->id,
+            'type' => 'password_change',
+            'business_name' => null,
+            'business_activity' => null,
+            'website_type' => null,
+        ]);
+
+        $this->actingAs($admin)
+            ->postJson("/api/v1/admin/website-requests/{$websiteRequest->id}/apply-change", [
+                'password' => 'new-secret-1234',
+                'password_confirmation' => 'new-secret-1234',
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.status', 'completed');
+
+        $this->assertTrue(password_verify('new-secret-1234', $customer->fresh()->password));
+        $this->assertStringContainsString('رمز عبور', $websiteRequest->fresh()->admin_notes);
+    }
+
+    public function test_the_admin_can_apply_a_username_change_request(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $customer = User::factory()->create(['username' => 'old.name']);
+        $websiteRequest = WebsiteRequest::factory()->create([
+            'user_id' => $customer->id,
+            'type' => 'username_change',
+            'business_name' => null,
+            'business_activity' => null,
+            'website_type' => null,
+        ]);
+
+        $this->actingAs($admin)
+            ->postJson("/api/v1/admin/website-requests/{$websiteRequest->id}/apply-change", [
+                'username' => 'New.Name',
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.status', 'completed')
+            ->assertJsonPath('data.customer.username', 'new.name');
+
+        $this->assertSame('new.name', $customer->fresh()->username);
+    }
+
+    public function test_username_change_rejects_a_username_that_is_taken(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $customer = User::factory()->create(['username' => 'first.customer']);
+        User::factory()->create(['username' => 'taken.name']);
+        $websiteRequest = WebsiteRequest::factory()->create([
+            'user_id' => $customer->id,
+            'type' => 'username_change',
+        ]);
+
+        $this->actingAs($admin)
+            ->postJson("/api/v1/admin/website-requests/{$websiteRequest->id}/apply-change", [
+                'username' => 'taken.name',
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['username']);
+    }
+
+    public function test_account_changes_are_rejected_for_other_request_types(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $customer = User::factory()->create();
+        $websiteRequest = WebsiteRequest::factory()->create(['user_id' => $customer->id]);
+
+        $this->actingAs($admin)
+            ->postJson("/api/v1/admin/website-requests/{$websiteRequest->id}/apply-change", [
+                'password' => 'new-secret-1234',
+                'password_confirmation' => 'new-secret-1234',
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['type']);
+    }
+
+    public function test_customers_cannot_apply_account_changes(): void
+    {
+        $customer = User::factory()->create();
+        $websiteRequest = WebsiteRequest::factory()->create([
+            'user_id' => $customer->id,
+            'type' => 'password_change',
+        ]);
+
+        $this->actingAs($customer)
+            ->postJson("/api/v1/admin/website-requests/{$websiteRequest->id}/apply-change", [
+                'password' => 'new-secret-1234',
+                'password_confirmation' => 'new-secret-1234',
+            ])
+            ->assertForbidden();
+    }
 }

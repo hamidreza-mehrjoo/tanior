@@ -5,7 +5,11 @@ use App\Enums\RequestType;
 use App\Enums\WebsiteRequestStatus;
 use App\Http\Controllers\Api\V1\Admin\AuthController as AdminAuthController;
 use App\Http\Controllers\Api\V1\Admin\CustomerController as AdminCustomerController;
-use App\Http\Controllers\Api\V1\Admin\DashboardController as AdminDashboardController;
+use App\Http\Controllers\Api\V1\Admin\CustomerStatusController;
+use App\Http\Controllers\Api\V1\Admin\CustomerNotesController;
+use App\Http\Controllers\Api\V1\Admin\CustomerPanelsController;
+use App\Http\Controllers\Api\V1\Admin\CustomerPenaltiesController;
+use App\Http\Controllers\Api\V1\Admin\CustomerPasswordController;
 use App\Http\Controllers\Api\V1\Admin\WebsiteRequestController as AdminWebsiteRequestController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\DashboardController;
@@ -70,13 +74,28 @@ Route::prefix('v1')->group(function () {
 
             Route::get('/dashboard', [AdminDashboardController::class, 'index']);
 
+            // Customers
             Route::get('/customers', [AdminCustomerController::class, 'index']);
             Route::get('/customers/{customer}', [AdminCustomerController::class, 'show'])->whereNumber('customer');
+            Route::patch('/customers/{customer}/status', [CustomerStatusController::class, 'update'])->whereNumber('customer');
+            Route::get('/customers/{customer}/notes', [CustomerNotesController::class, 'index'])->whereNumber('customer');
+            Route::post('/customers/{customer}/notes', [CustomerNotesController::class, 'store'])->whereNumber('customer');
+            Route::get('/customers/{customer}/apply-password', [CustomerPasswordController::class, 'show'])->whereNumber('customer');
+            Route::patch('/customers/{customer}', [CustomerPasswordController::class, 'update'])->whereNumber('customer');
 
+            // Website requests
             Route::get('/website-requests', [AdminWebsiteRequestController::class, 'index']);
             Route::get('/website-requests/{websiteRequest}', [AdminWebsiteRequestController::class, 'show'])->whereNumber('websiteRequest');
             Route::patch('/website-requests/{websiteRequest}/status', [AdminWebsiteRequestController::class, 'updateStatus'])->whereNumber('websiteRequest');
             Route::post('/website-requests/{websiteRequest}/notes', [AdminWebsiteRequestController::class, 'storeNote'])->whereNumber('websiteRequest');
+            Route::post('/website-requests/{websiteRequest}/apply-change', [AdminWebsiteRequestController::class, 'applyAccountChange'])->whereNumber('websiteRequest');
+
+            // Customer panels
+            Route::get('/customers/{customer}/customer-panels', [CustomerPanelsController::class, 'index'])->whereNumber('customer');
+            Route::get('/customers/{customer}/customer-admin-panels', [CustomerPanelsController::class, 'index'])->whereNumber('customer');
+            Route::get('/customers/{customer}/customer-admin-panels/internal', [CustomerPanelsController::class, 'index'])->whereNumber('customer');
+            Route::get('/customers/{customer}/customer-admin-panels/internal/internal', [CustomerPanelsController::class, 'index'])->whereNumber('customer');
+            Route::get('/customers/{customer}/customer-admin-panels/internal/internal/internal', [CustomerPanelsController::class, 'index'])->whereNumber('customer');
         });
     });
 });
