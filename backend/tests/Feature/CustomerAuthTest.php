@@ -15,7 +15,6 @@ class CustomerAuthTest extends TestCase
         return array_merge([
             'first_name' => 'سارا',
             'last_name' => 'احمدی',
-            'username' => 'sara.ahmadi',
             'mobile' => '09121234567',
             'email' => 'sara@example.com',
             'password' => 'secret-1234',
@@ -28,24 +27,49 @@ class CustomerAuthTest extends TestCase
         $response = $this->postJson('/api/v1/auth/register', $this->payload());
 
         $response->assertCreated()
-            ->assertJsonPath('data.username', 'sara.ahmadi')
+            ->assertJsonPath('data.username', '09121234567')
             ->assertJsonPath('data.role', 'customer');
 
         $this->assertDatabaseHas('users', [
-            'username' => 'sara.ahmadi',
+            'username' => '09121234567',
+            'mobile' => '09121234567',
             'role' => 'customer',
         ]);
 
         $this->assertAuthenticated();
     }
 
-    public function test_registration_rejects_duplicate_username_and_mobile(): void
+    public function test_registration_ignores_a_sent_username_and_uses_the_mobile_number(): void
     {
-        User::factory()->create(['username' => 'sara.ahmadi', 'mobile' => '09120000000']);
+        $this->postJson('/api/v1/auth/register', $this->payload(['username' => 'sara.ahmadi']))
+            ->assertCreated()
+            ->assertJsonPath('data.username', '09121234567');
+    }
+
+    public function test_registration_rejects_a_duplicate_mobile(): void
+    {
+        User::factory()->create(['username' => '09121234567', 'mobile' => '09121234567']);
 
         $this->postJson('/api/v1/auth/register', $this->payload())
             ->assertUnprocessable()
-            ->assertJsonValidationErrors(['username']);
+            ->assertJsonValidationErrors(['mobile']);
+    }
+
+    public function test_an_inactive_customer_cannot_log_in(): void
+    {
+        User::factory()->create([
+            'username' => '09121234567',
+            'mobile' => '09121234567',
+            'password' => 'secret-1234',
+            'is_active' => false,
+        ]);
+
+        $this->postJson('/api/v1/auth/login', [
+            'username' => '09121234567',
+            'password' => 'secret-1234',
+        ])->assertUnprocessable()->assertJsonValidationErrors(['username']);
+
+        $this->assertGuest();
     }
 
     public function test_a_customer_can_log_in_with_username_and_password(): void

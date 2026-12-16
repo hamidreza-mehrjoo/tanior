@@ -89,15 +89,15 @@ export default function AdminCustomersPage() {
                   <TableRow key={customer.id}>
                     <TableCell>
                       <p className="font-medium text-ink">{customer.full_name}</p>
-                      <p className="text-xs text-muted-foreground" dir="ltr">
-                        {customer.email ?? "—"}
+                      <p className="text-xs text-muted-foreground">
+                        <span dir="ltr">{customer.email ?? "—"}</span>
                       </p>
                     </TableCell>
-                    <TableCell className="text-muted-foreground" dir="ltr">
-                      @{customer.username}
+                    <TableCell className="text-muted-foreground">
+                      <span dir="ltr">@{customer.username}</span>
                     </TableCell>
-                    <TableCell className="text-muted-foreground" dir="ltr">
-                      {customer.mobile}
+                    <TableCell className="text-muted-foreground">
+                      <span dir="ltr">{customer.mobile}</span>
                     </TableCell>
                     <TableCell className="text-muted-foreground">
                       {toPersianDigits(customer.requests_count ?? 0)}

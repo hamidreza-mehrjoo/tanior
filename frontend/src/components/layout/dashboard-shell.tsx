@@ -12,6 +12,7 @@ import {
   Menu,
   PlusCircle,
   UserRound,
+  Wallet,
   X,
 } from "lucide-react";
 
@@ -25,6 +26,7 @@ const items = [
   { label: "نمای کلی", href: "/dashboard", icon: LayoutDashboard },
   { label: "درخواست‌ها", href: "/dashboard/requests", icon: FileText },
   { label: "درخواست جدید", href: "/dashboard/requests/new", icon: PlusCircle },
+  { label: "مالی", href: "/dashboard/finance", icon: Wallet },
   { label: "پروفایل من", href: "/dashboard/profile", icon: UserRound },
 ];
 

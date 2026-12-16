@@ -56,6 +56,7 @@ export interface AdminWebsiteRequest extends WebsiteRequest {
 }
 
 export interface Customer extends User {
+  is_active: boolean;
   requests_count?: number;
   registered_at?: string | null;
 }
@@ -106,6 +107,33 @@ export interface CustomerDashboardSummary {
     };
     recent_requests: WebsiteRequest[];
   };
+}
+
+export type InvoiceStatus = "unpaid" | "paid" | "expired";
+
+export interface InvoiceItem {
+  id: number;
+  title: string;
+  subject: string | null;
+  type: string | null;
+  start_date: string | null;
+  end_date: string | null;
+  amount: number;
+}
+
+export interface Invoice {
+  id: number;
+  number: string;
+  title: string;
+  status: InvoiceStatus;
+  status_label: string;
+  action_label: string;
+  total_amount: number;
+  issued_at: string | null;
+  due_at: string | null;
+  notes: string | null;
+  items: InvoiceItem[];
+  created_at: string | null;
 }
 
 export interface AdminDashboardSummary {

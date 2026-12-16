@@ -18,7 +18,6 @@ class RegisterRequest extends FormRequest
             '٠' => '0', '١' => '1', '٢' => '2', '٣' => '3', '٤' => '4', '٥' => '5', '٦' => '6', '٧' => '7', '٨' => '8', '٩' => '9'];
 
         $this->merge([
-            'username' => is_string($this->username) ? strtolower(trim($this->username)) : $this->username,
             'mobile' => is_string($this->mobile) ? strtr(trim($this->mobile), $digits) : $this->mobile,
             'email' => is_string($this->email) && trim($this->email) !== '' ? strtolower(trim($this->email)) : null,
         ]);
@@ -32,7 +31,6 @@ class RegisterRequest extends FormRequest
         return [
             'first_name' => ['required', 'string', 'max:100'],
             'last_name' => ['required', 'string', 'max:100'],
-            'username' => ['required', 'string', 'min:3', 'max:60', 'regex:/^[a-z0-9_.]+$/', Rule::unique('users', 'username')],
             'mobile' => ['required', 'string', 'regex:/^09[0-9]{9}$/', Rule::unique('users', 'mobile')],
             'email' => ['nullable', 'email', 'max:255', Rule::unique('users', 'email')],
             'password' => ['required', 'string', 'min:8', 'max:72', 'confirmed'],
@@ -47,9 +45,6 @@ class RegisterRequest extends FormRequest
         return [
             'first_name.required' => 'نام را وارد کنید.',
             'last_name.required' => 'نام خانوادگی را وارد کنید.',
-            'username.required' => 'نام کاربری را وارد کنید.',
-            'username.regex' => 'نام کاربری فقط می‌تواند شامل حروف انگلیسی، عدد، نقطه و زیرخط باشد.',
-            'username.unique' => 'این نام کاربری قبلاً ثبت شده است.',
             'mobile.required' => 'شماره موبایل را وارد کنید.',
             'mobile.regex' => 'شماره موبایل باید ۱۱ رقم و با ۰۹ شروع شود.',
             'mobile.unique' => 'این شماره موبایل قبلاً ثبت شده است.',

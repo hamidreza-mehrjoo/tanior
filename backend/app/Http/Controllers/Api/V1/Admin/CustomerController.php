@@ -9,8 +9,12 @@ use App\Http\Resources\CustomerResource;
 use App\Models\User;
 use App\Models\WebsiteRequest;
 use Illuminate\Http\JsonResponse;
+use App\Http\Resources\UserResource;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class CustomerController extends Controller
 {
@@ -79,6 +83,61 @@ class CustomerController extends Controller
                     ],
                 ],
             ],
+        ]);
+    }
+
+    /**
+     * Log the browser session in as the customer to open the customer panel.
+     */
+    public function impersonate(Request $request, User $customer): JsonResponse
+    {
+        abort_unless($customer->isCustomer(), 404);
+
+        if (! $customer->is_active) {
+            throw ValidationException::withMessages([
+                'customer' => 'حساب این مشتری غیرفعال است. اول حساب را فعال کنید.',
+            ]);
+        }
+
+        Auth::guard('web')->login($customer);
+        $request->session()->regenerate();
+
+        return response()->json([
+            'message' => 'به پنل مشتری وارد شدید.',
+            'data' => new UserResource($customer),
+        ]);
+    }
+
+    public function updateUsername(Request $request, User $customer): JsonResponse
+    {
+        abort_unless($customer->isCustomer(), 404);
+
+        $request->merge([
+            'username' => is_string($request->username) ? strtolower(trim($request->username)) : $request->username,
+        ]);
+
+        $request->validate([
+            'username' => [
+                'required',
+                'string',
+                'min:3',
+                'max:60',
+                'regex:/^[a-z0-9_.]+$/',
+                Rule::unique('users', 'username')->ignore($customer->id),
+            ],
+        ], [
+            'username.required' => 'نام کاربری جدید را وارد کنید.',
+            'username.min' => 'نام کاربری حداقل ۳ کاراکتر است.',
+            'username.max' => 'نام کاربری حداکثر ۶۰ کاراکتر است.',
+            'username.regex' => 'فقط حروف انگلیسی، عدد، نقطه و زیرخط مجاز است.',
+            'username.unique' => 'این نام کاربری قبلاً ثبت شده است.',
+        ]);
+
+        $customer->update(['username' => $request->string('username')->toString()]);
+
+        return response()->json([
+            'message' => 'نام کاربری مشتری تغییر کرد.',
+            'data' => new CustomerResource($customer->loadCount('websiteRequests')),
         ]);
     }
 

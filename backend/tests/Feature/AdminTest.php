@@ -6,6 +6,7 @@ use App\Enums\WebsiteRequestStatus;
 use App\Models\User;
 use App\Models\WebsiteRequest;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Auth;
 use Tests\TestCase;
 
 class AdminTest extends TestCase
@@ -64,6 +65,78 @@ class AdminTest extends TestCase
             ->assertJsonPath('data.stats.by_status.pending', 1)
             ->assertJsonPath('data.stats.by_status.reviewing', 1)
             ->assertJsonCount(3, 'data.recent_customers');
+    }
+
+    public function test_the_admin_can_toggle_customer_status_and_log_in_as_a_customer(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $customer = User::factory()->create(['is_active' => true, 'password' => 'old-secret-1234']);
+
+        $this->actingAs($admin)
+            ->patchJson("/api/v1/admin/customers/{$customer->id}/status", ['is_active' => false])
+            ->assertOk()
+            ->assertJsonPath('data.is_active', false);
+
+        $this->assertFalse($customer->fresh()->is_active);
+
+        $this->actingAs($admin)
+            ->postJson("/api/v1/admin/customers/{$customer->id}/impersonate")
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['customer']);
+
+        $this->actingAs($admin)
+            ->patchJson("/api/v1/admin/customers/{$customer->id}/status", ['is_active' => true])
+            ->assertOk()
+            ->assertJsonPath('data.is_active', true);
+
+        $this->actingAs($admin)
+            ->postJson("/api/v1/admin/customers/{$customer->id}/impersonate")
+            ->assertOk()
+            ->assertJsonPath('data.id', $customer->id);
+
+        Auth::forgetGuards();
+
+        $this->assertAuthenticatedAs($customer);
+    }
+
+    public function test_the_admin_can_generate_a_new_customer_password(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $customer = User::factory()->create(['password' => 'old-secret-1234']);
+
+        $response = $this->actingAs($admin)
+            ->postJson("/api/v1/admin/customers/{$customer->id}/password")
+            ->assertOk()
+            ->assertJsonStructure(['message', 'data' => ['username', 'password']]);
+
+        $password = $response->json('data.password');
+
+        $this->assertNotEmpty($password);
+        $this->assertTrue(password_verify($password, $customer->fresh()->password));
+        $this->assertFalse(password_verify('old-secret-1234', $customer->fresh()->password));
+    }
+
+    public function test_the_admin_can_change_a_customer_username(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $customer = User::factory()->create(['username' => '09121234567']);
+        User::factory()->create(['username' => 'taken.name']);
+
+        $this->actingAs($admin)
+            ->patchJson("/api/v1/admin/customers/{$customer->id}/username", [
+                'username' => 'New.Name',
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.username', 'new.name');
+
+        $this->assertSame('new.name', $customer->fresh()->username);
+
+        $this->actingAs($admin)
+            ->patchJson("/api/v1/admin/customers/{$customer->id}/username", [
+                'username' => 'taken.name',
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['username']);
     }
 
     public function test_the_admin_can_search_customers(): void

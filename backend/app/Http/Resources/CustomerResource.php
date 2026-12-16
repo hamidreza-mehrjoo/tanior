@@ -25,6 +25,7 @@ class CustomerResource extends JsonResource
             'username' => $this->username,
             'mobile' => $this->mobile,
             'email' => $this->email,
+            'is_active' => (bool) $this->is_active,
             'requests_count' => $this->whenCounted('websiteRequests'),
             'registered_at' => $this->created_at?->toIso8601String(),
         ];

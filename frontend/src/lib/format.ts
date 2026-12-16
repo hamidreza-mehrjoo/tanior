@@ -21,6 +21,43 @@ export function formatDate(value?: string | null): string {
   return dateFormatter.format(date);
 }
 
+const shortDateFormatter = new Intl.DateTimeFormat("fa-IR", {
+  year: "numeric",
+  month: "numeric",
+  day: "numeric",
+});
+
+/** Persian calendar date in the short form ۱۴۰۵/۹/۲۳. */
+export function formatShortDate(value?: string | null): string {
+  if (!value) return "—";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "—";
+  return shortDateFormatter.format(date);
+}
+
+/** Number with Persian digits and a separator every three digits. */
+export function formatNumber(amount?: number | string | null): string {
+  if (amount === null || amount === undefined || amount === "") return "";
+  const value = Number(amount);
+  if (!Number.isFinite(value)) return "";
+  return toPersianDigits(new Intl.NumberFormat("en-US").format(value));
+}
+
+/** Amount in tomans with Persian digits and thousands separators. */
+export function formatToman(amount?: number | null): string {
+  const value = Number(amount ?? 0);
+  if (Number.isNaN(value)) return "—";
+  return `${formatNumber(value)} تومان`;
+}
+
+/** Convert Persian/Arabic digits to Latin digits and keep only digits. */
+export function toLatinDigits(input: string): string {
+  return input
+    .replace(/[۰-۹]/g, (digit) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit)))
+    .replace(/[٠-٩]/g, (digit) => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)))
+    .replace(/[^\d]/g, "");
+}
+
 export function formatDateTime(value?: string | null): string {
   if (!value) return "—";
   const date = new Date(value);

@@ -24,7 +24,6 @@ export function RegisterForm() {
     defaultValues: {
       first_name: "",
       last_name: "",
-      username: "",
       mobile: "",
       email: "",
       password: "",
@@ -91,29 +90,13 @@ export function RegisterForm() {
         </Field>
       </div>
 
-      <Field
-        label="نام کاربری"
-        htmlFor="username"
-        required
-        error={errors.username?.message}
-        hint="با نام کاربری و گذرواژه وارد می‌شوید. حروف انگلیسی، عدد، نقطه و زیرخط."
-      >
-        <Input
-          id="username"
-          dir="ltr"
-          autoComplete="username"
-          aria-invalid={Boolean(errors.username)}
-          {...form.register("username")}
-        />
-      </Field>
-
       <div className="grid gap-4 sm:grid-cols-2">
         <Field
           label="شماره موبایل"
           htmlFor="mobile"
           required
           error={errors.mobile?.message}
-          hint="مثال: ۰۹۱۲۱۲۳۴۵۶۷"
+          hint="با شماره موبایل و گذرواژه وارد می‌شوید. مثال: ۰۹۱۲۱۲۳۴۵۶۷"
         >
           <Input
             id="mobile"

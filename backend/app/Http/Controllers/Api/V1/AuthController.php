@@ -16,8 +16,12 @@ class AuthController extends Controller
 {
     public function register(RegisterRequest $request): JsonResponse
     {
+        $data = $request->validated();
+
         $user = User::create([
-            ...$request->validated(),
+            ...$data,
+            // The mobile number is the default login name. An admin can change it later.
+            'username' => $data['mobile'],
             'role' => 'customer',
         ]);
 
@@ -38,10 +42,20 @@ class AuthController extends Controller
             ]);
         }
 
-        $request->session()->regenerate();
-
         /** @var User $user */
         $user = Auth::guard('web')->user();
+
+        if (! $user->is_active) {
+            Auth::guard('web')->logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            throw ValidationException::withMessages([
+                'username' => 'حساب شما غیرفعال شده است. با پشتیبانی تانیور تماس بگیرید.',
+            ]);
+        }
+
+        $request->session()->regenerate();
 
         return response()->json([
             'message' => 'خوش آمدید.',

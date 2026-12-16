@@ -5,6 +5,8 @@ use App\Enums\RequestType;
 use App\Enums\WebsiteRequestStatus;
 use App\Http\Controllers\Api\V1\Admin\AuthController as AdminAuthController;
 use App\Http\Controllers\Api\V1\Admin\CustomerController as AdminCustomerController;
+use App\Http\Controllers\Api\V1\Admin\CustomerInvoiceController;
+use App\Http\Controllers\Api\V1\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Api\V1\Admin\CustomerStatusController;
 use App\Http\Controllers\Api\V1\Admin\CustomerNotesController;
 use App\Http\Controllers\Api\V1\Admin\CustomerPanelsController;
@@ -13,6 +15,7 @@ use App\Http\Controllers\Api\V1\Admin\CustomerPasswordController;
 use App\Http\Controllers\Api\V1\Admin\WebsiteRequestController as AdminWebsiteRequestController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\DashboardController;
+use App\Http\Controllers\Api\V1\InvoiceController;
 use App\Http\Controllers\Api\V1\ProfileController;
 use App\Http\Controllers\Api\V1\WebsiteRequestController;
 use Illuminate\Http\Request;
@@ -62,6 +65,8 @@ Route::prefix('v1')->group(function () {
         Route::get('/website-requests', [WebsiteRequestController::class, 'index']);
         Route::post('/website-requests', [WebsiteRequestController::class, 'store']);
         Route::get('/website-requests/{websiteRequest}', [WebsiteRequestController::class, 'show'])->whereNumber('websiteRequest');
+
+        Route::get('/invoices', [InvoiceController::class, 'index']);
     });
 
     // Administration
@@ -80,8 +85,15 @@ Route::prefix('v1')->group(function () {
             Route::patch('/customers/{customer}/status', [CustomerStatusController::class, 'update'])->whereNumber('customer');
             Route::get('/customers/{customer}/notes', [CustomerNotesController::class, 'index'])->whereNumber('customer');
             Route::post('/customers/{customer}/notes', [CustomerNotesController::class, 'store'])->whereNumber('customer');
-            Route::get('/customers/{customer}/apply-password', [CustomerPasswordController::class, 'show'])->whereNumber('customer');
-            Route::patch('/customers/{customer}', [CustomerPasswordController::class, 'update'])->whereNumber('customer');
+            Route::post('/customers/{customer}/password', [CustomerPasswordController::class, 'generate'])->whereNumber('customer');
+            Route::post('/customers/{customer}/impersonate', [AdminCustomerController::class, 'impersonate'])->whereNumber('customer');
+            Route::patch('/customers/{customer}/username', [AdminCustomerController::class, 'updateUsername'])->whereNumber('customer');
+
+            // Customer invoices
+            Route::get('/customers/{customer}/invoices', [CustomerInvoiceController::class, 'index'])->whereNumber('customer');
+            Route::post('/customers/{customer}/invoices', [CustomerInvoiceController::class, 'store'])->whereNumber('customer');
+            Route::patch('/customers/{customer}/invoices/{invoice}/status', [CustomerInvoiceController::class, 'updateStatus'])->whereNumber(['customer', 'invoice']);
+            Route::delete('/customers/{customer}/invoices/{invoice}', [CustomerInvoiceController::class, 'destroy'])->whereNumber(['customer', 'invoice']);
 
             // Website requests
             Route::get('/website-requests', [AdminWebsiteRequestController::class, 'index']);
