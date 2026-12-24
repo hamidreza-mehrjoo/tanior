@@ -4,7 +4,6 @@ namespace App\Models;
 
 use App\Enums\RequestType;
 use App\Enums\WebsiteRequestStatus;
-use App\Enums\WebsiteType;
 use Database\Factories\WebsiteRequestFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -23,7 +22,6 @@ class WebsiteRequest extends Model
         'business_name',
         'business_activity',
         'business_address',
-        'website_type',
         'description',
         'status',
         'reviewed_by',
@@ -44,7 +42,6 @@ class WebsiteRequest extends Model
     {
         return [
             'type' => RequestType::class,
-            'website_type' => WebsiteType::class,
             'status' => WebsiteRequestStatus::class,
             'reviewed_at' => 'datetime',
         ];
@@ -75,19 +72,19 @@ class WebsiteRequest extends Model
     }
 
     /**
+     * @return \Illuminate\Database\Eloquent\Relations\HasOne<Store, $this>
+     */
+    public function store(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(Store::class, 'website_request_id');
+    }
+
+    /**
      * @return HasMany<WebsiteRequestRevision, $this>
      */
     public function revisions(): HasMany
     {
         return $this->hasMany(WebsiteRequestRevision::class)->latest('id');
-    }
-
-    /**
-     * @return HasMany<Project, $this>
-     */
-    public function projects(): HasMany
-    {
-        return $this->hasMany(Project::class);
     }
 
     /**

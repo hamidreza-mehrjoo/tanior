@@ -7,7 +7,6 @@ import {
   ClipboardList,
   Clock3,
   Eye,
-  FolderKanban,
   Globe,
   Users,
 } from "lucide-react";
@@ -47,7 +46,7 @@ export default function AdminDashboardPage() {
         <ErrorBlock message={error} onRetry={reload} />
       ) : (
         <>
-          <section aria-label="آمار کلی" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <section aria-label="آمار کلی" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <StatCard label="کل مشتریان" value={stats?.total_customers ?? 0} icon={Users} tone="brand" />
             <StatCard label="کل درخواست‌ها" value={stats?.total_requests ?? 0} icon={ClipboardList} tone="slate" />
             <StatCard
@@ -68,7 +67,6 @@ export default function AdminDashboardPage() {
               icon={CheckCircle2}
               tone="emerald"
             />
-            <StatCard label="کل پروژه‌ها" value={stats?.total_projects ?? 0} icon={FolderKanban} tone="slate" />
             <StatCard label="کل وب‌سایت‌ها" value={stats?.total_stores ?? 0} icon={Globe} tone="rose" />
           </section>
 

@@ -72,7 +72,6 @@ class CustomerController extends Controller
                     'approved' => $byStatus['approved'],
                     'rejected' => $byStatus['rejected'],
                     'cancelled' => $byStatus['cancelled'],
-                    'projects' => $customer->projects()->count(),
                     'stores' => $customer->stores()->count(),
                 ],
                 'requests' => [

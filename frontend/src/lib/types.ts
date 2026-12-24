@@ -15,17 +15,8 @@ export interface User {
 export type RequestType =
   | "website_design"
   | "website_changes"
-  | "password_change"
   | "username_change"
   | "general";
-
-export type WebsiteType =
-  | "corporate"
-  | "ecommerce"
-  | "real_estate"
-  | "service"
-  | "personal"
-  | "other";
 
 export type RequestStatus =
   | "pending_review"
@@ -59,8 +50,6 @@ export interface WebsiteRequest {
   business_name: string | null;
   business_activity: string | null;
   business_address: string | null;
-  website_type: WebsiteType | null;
-  website_type_label: string | null;
   description: string | null;
   status: RequestStatus;
   status_label: string;
@@ -77,7 +66,7 @@ export interface AdminWebsiteRequest extends WebsiteRequest {
   revisions?: RequestRevision[];
   reviewer?: { id: number; full_name: string } | null;
   customer?: User;
-  projects_count?: number;
+  store?: { id: number; name: string; slug: string } | null;
 }
 
 export interface Customer extends User {
@@ -110,7 +99,6 @@ export interface AdminCustomerDetail {
       approved: number;
       rejected: number;
       cancelled: number;
-      projects: number;
       stores: number;
     };
     requests: {
@@ -131,47 +119,10 @@ export interface CustomerDashboardSummary {
       rejected: number;
       cancelled: number;
       active: number;
-      projects: number;
       stores: number;
     };
     recent_requests: WebsiteRequest[];
   };
-}
-
-export type ProjectStatus =
-  | "pending"
-  | "planning"
-  | "designing"
-  | "developing"
-  | "testing"
-  | "ready_for_delivery"
-  | "completed"
-  | "cancelled";
-
-export interface Project {
-  id: number;
-  user_id: number;
-  website_request_id: number | null;
-  title: string;
-  description: string | null;
-  status: ProjectStatus;
-  status_label: string;
-  start_date: string | null;
-  expected_delivery_date: string | null;
-  completed_at: string | null;
-  assigned_to: number | null;
-  customer?: { id: number; full_name: string; username: string; mobile: string };
-  website_request?: {
-    id: number;
-    site_title: string | null;
-    business_name: string | null;
-    status: RequestStatus;
-    status_label: string;
-  } | null;
-  assignee?: { id: number; full_name: string } | null;
-  stores_count?: number;
-  created_at: string | null;
-  updated_at: string | null;
 }
 
 export type StoreStatus = "active" | "inactive";
@@ -187,7 +138,7 @@ export interface StoreDomain {
 export interface Store {
   id: number;
   customer_id: number;
-  project_id: number | null;
+  website_request_id?: number | null;
   name: string;
   slug: string;
   status: StoreStatus;
@@ -195,7 +146,6 @@ export interface Store {
   primary_domain: string | null;
   configuration: Record<string, unknown> | null;
   customer?: { id: number; full_name: string; username: string; mobile: string };
-  project?: { id: number; title: string; status: ProjectStatus; status_label: string } | null;
   domains?: StoreDomain[];
   modules?: StoreModuleInfo[];
   created_at: string | null;
@@ -390,13 +340,11 @@ export interface AdminDashboardSummary {
     stats: {
       total_customers: number;
       total_requests: number;
-      total_projects: number;
       total_stores: number;
       by_status: Record<RequestStatus, number>;
     };
     recent_customers: Customer[];
     recent_requests: AdminWebsiteRequest[];
-    recent_projects: Project[];
     recent_stores: Store[];
   };
 }

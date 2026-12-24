@@ -5,8 +5,8 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import {
   ArrowUpRight,
+  Boxes,
   ClipboardList,
-  FolderKanban,
   Globe,
   LayoutDashboard,
   Loader2,
@@ -27,8 +27,8 @@ const items = [
   { label: "داشبورد", href: "/admin", icon: LayoutDashboard },
   { label: "مشتریان", href: "/admin/customers", icon: Users },
   { label: "درخواست‌ها", href: "/admin/requests", icon: ClipboardList },
-  { label: "پروژه‌ها", href: "/admin/projects", icon: FolderKanban },
   { label: "وب‌سایت‌ها", href: "/admin/stores", icon: Globe },
+  { label: "ماژول‌ها", href: "/admin/modules", icon: Boxes },
 ];
 
 export function AdminShell({ children }: { children: React.ReactNode }) {

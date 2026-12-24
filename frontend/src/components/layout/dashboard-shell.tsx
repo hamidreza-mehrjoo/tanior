@@ -6,7 +6,6 @@ import { useState } from "react";
 import {
   ArrowUpRight,
   FileText,
-  FolderKanban,
   Gem,
   Globe,
   LayoutDashboard,
@@ -44,7 +43,6 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
     { label: "نمای کلی", href: "/dashboard", icon: LayoutDashboard },
     { label: "درخواست‌ها", href: "/dashboard/requests", icon: FileText },
     { label: "درخواست جدید", href: "/dashboard/requests/new", icon: PlusCircle },
-    { label: "پروژه‌ها", href: "/dashboard/projects", icon: FolderKanban },
     { label: "وب‌سایت‌ها", href: "/dashboard/websites", icon: Globe },
     ...(hasGoldShop
       ? [{ label: "فروشگاه طلا", href: "/dashboard/gold-shop", icon: Gem }]

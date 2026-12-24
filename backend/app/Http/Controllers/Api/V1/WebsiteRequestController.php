@@ -38,11 +38,9 @@ class WebsiteRequestController extends Controller
         unset($data['contacts']);
 
         if (! RequestType::from($data['type'])->needsWebsiteDetails()) {
-            $data['site_title'] = $data['site_title'] ?? null;
             $data['business_name'] = $data['business_name'] ?? null;
             $data['business_activity'] = $data['business_activity'] ?? null;
             $data['business_address'] = $data['business_address'] ?? null;
-            $data['website_type'] = null;
         }
 
         $websiteRequest = WebsiteRequestManager::transaction(function () use ($request, $data, $contacts) {
@@ -135,11 +133,9 @@ class WebsiteRequestController extends Controller
     private function snapshot(WebsiteRequest $websiteRequest): array
     {
         return [
-            'site_title' => $websiteRequest->site_title,
             'business_name' => $websiteRequest->business_name,
             'business_activity' => $websiteRequest->business_activity,
             'business_address' => $websiteRequest->business_address,
-            'website_type' => $websiteRequest->website_type?->value,
             'description' => $websiteRequest->description,
         ];
     }

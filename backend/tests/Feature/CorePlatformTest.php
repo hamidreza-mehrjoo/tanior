@@ -2,11 +2,9 @@
 
 namespace Tests\Feature;
 
-use App\Enums\ProjectStatus;
 use App\Enums\StoreStatus;
 use App\Enums\UserRole;
 use App\Enums\WebsiteRequestStatus;
-use App\Models\Project;
 use App\Models\Store;
 use App\Models\User;
 use App\Models\WebsiteRequest;
@@ -67,7 +65,7 @@ class CorePlatformTest extends TestCase
         $this->assertDatabaseCount('website_requests', 0);
     }
 
-    public function test_submitting_and_approving_a_request_creates_no_project_or_store(): void
+    public function test_submitting_and_approving_a_request_creates_no_store(): void
     {
         $user = User::factory()->create();
         $admin = User::factory()->admin()->create();
@@ -81,7 +79,6 @@ class CorePlatformTest extends TestCase
             ->patchJson("/api/v1/admin/website-requests/{$id}/status", ['status' => 'approved'])
             ->assertOk();
 
-        $this->assertDatabaseCount('projects', 0);
         $this->assertDatabaseCount('stores', 0);
         $this->assertDatabaseCount('store_modules', 0);
     }
@@ -226,122 +223,51 @@ class CorePlatformTest extends TestCase
             ->assertJsonPath('meta.total', 0);
     }
 
-    public function test_an_admin_can_create_a_project_from_an_approved_request_and_customers_only_see_their_own(): void
-    {
-        $admin = User::factory()->admin()->create();
-        $customer = User::factory()->create();
-        $other = User::factory()->create();
-        $request = WebsiteRequest::factory()->create([
-            'user_id' => $customer->id,
-            'status' => WebsiteRequestStatus::Approved,
-        ]);
-
-        $project = $this->actingAs($admin)
-            ->postJson('/api/v1/admin/projects', [
-                'user_id' => $customer->id,
-                'website_request_id' => $request->id,
-                'title' => 'پروژه سایت کافه',
-                'status' => 'planning',
-                'start_date' => '2026-12-20',
-                'expected_delivery_date' => '2027-01-20',
-                'assigned_to' => $admin->id,
-            ])
-            ->assertCreated()
-            ->assertJsonPath('data.status', 'planning')
-            ->assertJsonPath('data.customer.id', $customer->id)
-            ->json('data');
-
-        $this->assertDatabaseCount('projects', 1);
-        $this->assertDatabaseCount('stores', 0);
-
-        // The request of another customer is rejected.
-        $this->actingAs($admin)
-            ->postJson('/api/v1/admin/projects', [
-                'user_id' => $other->id,
-                'website_request_id' => $request->id,
-                'title' => 'پروژه نامعتبر',
-            ])
-            ->assertUnprocessable()
-            ->assertJsonValidationErrors(['website_request_id']);
-
-        $this->actingAs($admin)
-            ->patchJson("/api/v1/admin/projects/{$project['id']}", [
-                'status' => 'completed',
-            ])
-            ->assertOk()
-            ->assertJsonPath('data.status', 'completed')
-            ->assertJsonPath('data.completed_at', now()->toDateString());
-
-        $this->actingAs($customer)->getJson('/api/v1/projects')->assertOk()->assertJsonPath('meta.total', 1);
-        $this->actingAs($customer)->getJson('/api/v1/projects/'.$project['id'])->assertOk();
-
-        $this->actingAs($other)->getJson('/api/v1/projects')->assertOk()->assertJsonPath('meta.total', 0);
-        $this->actingAs($other)->getJson('/api/v1/projects/'.$project['id'])->assertForbidden();
-        $this->actingAs($customer)->getJson('/api/v1/admin/projects')->assertForbidden();
-    }
-
     public function test_stores_belong_to_a_customer_and_keep_tenant_isolation_and_no_auto_modules(): void
     {
         $admin = User::factory()->admin()->create();
         $customer = User::factory()->create();
         $other = User::factory()->create();
-        $project = Project::factory()->create(['user_id' => $customer->id]);
 
-        $store = $this->actingAs($admin)
-            ->postJson('/api/v1/admin/stores', [
-                'customer_id' => $customer->id,
-                'project_id' => $project->id,
-                'name' => 'سایت کافه راز',
-                'slug' => 'cafe-raz',
-                'primary_domain' => 'cafe-raz.ir',
-            ])
-            ->assertCreated()
+        $store = Store::query()->create([
+            'customer_id' => $customer->id,
+            'name' => 'سایت کافه راز',
+            'slug' => 'cafe-raz',
+            'status' => StoreStatus::Active,
+            'primary_domain' => 'cafe-raz.ir',
+        ]);
+        $store->domains()->create([
+            'domain' => 'cafe-raz.ir',
+            'type' => 'custom',
+            'is_primary' => true,
+        ]);
+
+        $this->actingAs($admin)
+            ->getJson('/api/v1/admin/stores/'.$store->id)
+            ->assertOk()
             ->assertJsonPath('data.status', 'active')
             ->assertJsonPath('data.primary_domain', 'cafe-raz.ir')
-            ->assertJsonPath('data.modules', [])
-            ->json('data');
+            ->assertJsonPath('data.modules', []);
 
-        $this->assertDatabaseHas('store_domains', ['domain' => 'cafe-raz.ir', 'store_id' => $store['id']]);
+        $this->assertDatabaseHas('store_domains', ['domain' => 'cafe-raz.ir', 'store_id' => $store->id]);
         $this->assertDatabaseCount('store_modules', 0);
-
-        // Domains are unique across all stores.
-        $this->actingAs($admin)
-            ->postJson('/api/v1/admin/stores', [
-                'customer_id' => $customer->id,
-                'name' => 'سایت دوم',
-                'slug' => 'second-site',
-                'primary_domain' => 'cafe-raz.ir',
-            ])
-            ->assertUnprocessable()
-            ->assertJsonValidationErrors(['primary_domain']);
-
-        // The project of another customer is rejected.
-        $this->actingAs($admin)
-            ->postJson('/api/v1/admin/stores', [
-                'customer_id' => $other->id,
-                'project_id' => $project->id,
-                'name' => 'سایت نامعتبر',
-                'slug' => 'invalid-site',
-            ])
-            ->assertUnprocessable()
-            ->assertJsonValidationErrors(['project_id']);
 
         // Deactivate and reactivate.
         $this->actingAs($admin)
-            ->patchJson("/api/v1/admin/stores/{$store['id']}", ['status' => 'inactive'])
+            ->patchJson("/api/v1/admin/stores/{$store->id}", ['status' => 'inactive'])
             ->assertOk()
             ->assertJsonPath('data.status', 'inactive');
 
         $this->actingAs($admin)
-            ->patchJson("/api/v1/admin/stores/{$store['id']}", ['status' => 'active'])
+            ->patchJson("/api/v1/admin/stores/{$store->id}", ['status' => 'active'])
             ->assertOk()
             ->assertJsonPath('data.status', 'active');
 
         // Tenant isolation on customer endpoints.
         $this->actingAs($customer)->getJson('/api/v1/stores')->assertOk()->assertJsonPath('meta.total', 1);
-        $this->actingAs($customer)->getJson('/api/v1/stores/'.$store['id'])->assertOk();
+        $this->actingAs($customer)->getJson('/api/v1/stores/'.$store->id)->assertOk();
         $this->actingAs($other)->getJson('/api/v1/stores')->assertOk()->assertJsonPath('meta.total', 0);
-        $this->actingAs($other)->getJson('/api/v1/stores/'.$store['id'])->assertForbidden();
+        $this->actingAs($other)->getJson('/api/v1/stores/'.$store->id)->assertForbidden();
         $this->actingAs($customer)->getJson('/api/v1/admin/stores')->assertForbidden();
     }
 
@@ -361,10 +287,8 @@ class CorePlatformTest extends TestCase
         $manager = User::factory()->create(['role' => UserRole::Manager]);
 
         $this->actingAs($support)->getJson('/api/v1/admin/website-requests')->assertOk();
-        $this->actingAs($support)->getJson('/api/v1/admin/projects')->assertForbidden();
         $this->actingAs($support)->getJson('/api/v1/admin/customers')->assertOk();
 
-        $this->actingAs($developer)->getJson('/api/v1/admin/projects')->assertOk();
         $this->actingAs($developer)->getJson('/api/v1/admin/stores')->assertOk();
         $this->actingAs($developer)->getJson('/api/v1/admin/customers')->assertForbidden();
 
@@ -375,10 +299,9 @@ class CorePlatformTest extends TestCase
         $this->actingAs($customer)->getJson('/api/v1/admin/website-requests')->assertForbidden();
     }
 
-    public function test_store_status_enum_and_project_status_enum_have_persian_labels(): void
+    public function test_store_status_enum_has_persian_labels(): void
     {
         $this->assertSame('فعال', StoreStatus::Active->label());
-        $this->assertSame('آماده تحویل', ProjectStatus::ReadyForDelivery->label());
         $this->assertSame('pending_review', WebsiteRequestStatus::PendingReview->value);
     }
 }

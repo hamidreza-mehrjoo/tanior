@@ -32,9 +32,6 @@ class ApplyAccountChangeRequest extends FormRequest
         $type = $websiteRequest instanceof WebsiteRequest ? $websiteRequest->type : null;
 
         return match ($type) {
-            RequestType::PasswordChange => [
-                'password' => ['required', 'string', 'min:8', 'max:72', 'confirmed'],
-            ],
             RequestType::UsernameChange => [
                 'username' => [
                     'required',
@@ -57,9 +54,6 @@ class ApplyAccountChangeRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'password.required' => 'رمز عبور جدید را وارد کنید.',
-            'password.min' => 'رمز عبور جدید باید حداقل ۸ کاراکتر باشد.',
-            'password.confirmed' => 'رمز عبور جدید و تکرار آن یکسان نیستند.',
             'username.required' => 'نام کاربری جدید را وارد کنید.',
             'username.min' => 'نام کاربری باید حداقل ۳ کاراکتر باشد.',
             'username.max' => 'نام کاربری حداکثر ۶۰ کاراکتر است.',

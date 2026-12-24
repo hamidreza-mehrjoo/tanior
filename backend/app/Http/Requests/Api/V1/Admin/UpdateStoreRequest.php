@@ -3,12 +3,10 @@
 namespace App\Http\Requests\Api\V1\Admin;
 
 use App\Enums\StoreStatus;
-use App\Models\Project;
 use App\Models\Store;
 use App\Models\StoreDomain;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\Validator;
 
 class UpdateStoreRequest extends FormRequest
 {
@@ -42,7 +40,6 @@ class UpdateStoreRequest extends FormRequest
 
         return [
             'customer_id' => ['sometimes', Rule::exists('users', 'id')->where('role', 'customer')],
-            'project_id' => ['sometimes', 'nullable', 'integer', Rule::exists('projects', 'id')],
             'name' => ['sometimes', 'required', 'string', 'max:150'],
             'slug' => ['sometimes', 'required', 'string', 'max:150', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/', Rule::unique('stores', 'slug')->ignore($storeId)],
             'status' => ['sometimes', Rule::enum(StoreStatus::class)],
@@ -57,30 +54,6 @@ class UpdateStoreRequest extends FormRequest
                 ),
             ],
             'configuration' => ['sometimes', 'nullable', 'array'],
-        ];
-    }
-
-    public function after(): array
-    {
-        return [
-            function (Validator $validator): void {
-                if ($validator->errors()->isNotEmpty()) {
-                    return;
-                }
-
-                $store = $this->route('store');
-                if (! $store instanceof Store) {
-                    return;
-                }
-
-                $customerId = (int) ($this->input('customer_id') ?? $store->customer_id);
-                $projectId = $this->input('project_id', $store->project_id);
-                $project = $projectId ? Project::query()->find($projectId) : null;
-
-                if ($project && $project->user_id !== $customerId) {
-                    $validator->errors()->add('project_id', 'پروژه انتخاب‌شده متعلق به این مشتری نیست.');
-                }
-            },
         ];
     }
 

@@ -1,4 +1,4 @@
-import type { ProjectStatus, RequestStatus, StoreStatus } from "./types";
+import type { RequestStatus, StoreStatus } from "./types";
 
 const dateFormatter = new Intl.DateTimeFormat("fa-IR", {
   year: "numeric",
@@ -78,17 +78,6 @@ export const statusVariant: Record<RequestStatus, BadgeVariant> = {
   approved: "success",
   rejected: "danger",
   cancelled: "secondary",
-};
-
-export const projectStatusVariant: Record<ProjectStatus, BadgeVariant> = {
-  pending: "secondary",
-  planning: "info",
-  designing: "soft",
-  developing: "warning",
-  testing: "info",
-  ready_for_delivery: "default",
-  completed: "success",
-  cancelled: "danger",
 };
 
 export const storeStatusVariant: Record<StoreStatus, BadgeVariant> = {

@@ -31,7 +31,7 @@ class AppServiceProvider extends ServiceProvider
         Model::preventSilentlyDiscardingAttributes(! $this->app->isProduction());
 
         // Centralized, permission-based access for administrators and staff.
-        foreach (['access-admin', 'manage-customers', 'manage-requests', 'manage-projects', 'manage-stores', 'manage-gold-shop', 'manage-settings'] as $ability) {
+        foreach (['access-admin', 'manage-customers', 'manage-requests', 'manage-stores', 'manage-gold-shop', 'manage-settings'] as $ability) {
             Gate::define($ability, fn (User $user): bool => $user->hasAbility($ability));
         }
 

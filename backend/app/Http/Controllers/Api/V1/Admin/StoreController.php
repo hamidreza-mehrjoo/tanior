@@ -2,17 +2,23 @@
 
 namespace App\Http\Controllers\Api\V1\Admin;
 
+use App\Enums\RequestType;
 use App\Enums\StoreStatus;
+use App\Enums\WebsiteRequestStatus;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Api\V1\Admin\StoreStoreRequest;
+use App\Http\Requests\Api\V1\Admin\StoreFromRequestRequest;
 use App\Http\Requests\Api\V1\Admin\UpdateStoreRequest;
 use App\Http\Resources\StoreResource;
 use App\Models\Store;
 use App\Models\StoreDomain;
+use App\Models\WebsiteRequest;
+use App\Services\CustomerSiteFolder;
+use App\Services\WebsiteRequestManager;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class StoreController extends Controller
 {
@@ -23,9 +29,9 @@ class StoreController extends Controller
         $customerId = (int) $request->query('customer_id', 0);
 
         $stores = Store::query()
-            ->with(['customer', 'project'])
+            ->with(['customer'])
             ->when(StoreStatus::tryFrom($status), fn ($query, $value) => $query->where('status', $value))
-            ->when($customerId > 0, fn ($query, $value) => $query->where('customer_id', $value))
+            ->when($customerId > 0, fn ($query, $value) => $query->where('customer_id', $customerId))
             ->when($search !== '', function ($query) use ($search) {
                 $like = '%'.$search.'%';
                 $query->where(function ($inner) use ($like) {
@@ -47,16 +53,64 @@ class StoreController extends Controller
         return StoreResource::collection($stores);
     }
 
-    public function store(StoreStoreRequest $request): JsonResponse
+    /**
+     * Create a website from a website design request and create
+     * websites/<slug>/ with the raw initial files.
+     */
+    public function storeFromRequest(StoreFromRequestRequest $request, WebsiteRequest $websiteRequest): JsonResponse
     {
+        if ($websiteRequest->type !== RequestType::WebsiteDesign) {
+            throw ValidationException::withMessages([
+                'request' => 'ساخت وب‌سایت فقط برای درخواست طراحی وب‌سایت امکان‌پذیر است.',
+            ]);
+        }
+
+        if (in_array($websiteRequest->status, [WebsiteRequestStatus::Cancelled, WebsiteRequestStatus::Rejected], true)) {
+            throw ValidationException::withMessages([
+                'request' => 'برای درخواست لغو یا رد شده نمی‌توان وب‌سایت ساخت.',
+            ]);
+        }
+
+        if (Store::query()->where('website_request_id', $websiteRequest->id)->exists()) {
+            throw ValidationException::withMessages([
+                'request' => 'برای این درخواست قبلاً وب‌سایت ساخته شده است.',
+            ]);
+        }
+
+        $customer = $websiteRequest->user;
+
+        if (! $customer) {
+            abort(404, 'مشتری این درخواست پیدا نشد.');
+        }
+
         $data = $request->validated();
-        $data['status'] = $data['status'] ?? StoreStatus::Active->value;
 
-        $store = DB::transaction(function () use ($data, $request) {
+        $store = DB::transaction(function () use ($data, $websiteRequest, $request, $customer) {
             $domain = $data['primary_domain'] ?? null;
-            unset($data['primary_domain']);
 
-            $store = Store::query()->create($data);
+            $websiteRequest->loadMissing('contacts');
+
+            $store = Store::query()->create([
+                'customer_id' => $customer->id,
+                'website_request_id' => $websiteRequest->id,
+                'name' => $data['name'],
+                'slug' => $data['slug'],
+                'status' => StoreStatus::Active,
+                'primary_domain' => $domain,
+                'configuration' => [
+                    'website_request_id' => $websiteRequest->id,
+                    'business_name' => $websiteRequest->business_name,
+                    'business_activity' => $websiteRequest->business_activity,
+                    'business_address' => $websiteRequest->business_address,
+                    'description' => $websiteRequest->description,
+                    'contacts' => $websiteRequest->contacts
+                        ->map(fn ($contact) => [
+                            'title' => $contact->title,
+                            'phone_number' => $contact->phone_number,
+                        ])
+                        ->all(),
+                ],
+            ]);
 
             if ($domain) {
                 $store->domains()->create([
@@ -64,22 +118,26 @@ class StoreController extends Controller
                     'type' => 'custom',
                     'is_primary' => true,
                 ]);
-                $store->update(['primary_domain' => $domain]);
             }
 
-            // No module is assigned automatically when a store is created.
+            WebsiteRequestManager::record($websiteRequest, $request->user()->id, 'website_created', [
+                'summary' => 'وب‌سایت «'.$store->name.'» ساخته شد.',
+            ]);
+
             return $store;
         });
 
+        CustomerSiteFolder::createFor($store);
+
         return response()->json([
             'message' => 'وب‌سایت ساخته شد.',
-            'data' => new StoreResource($store->fresh()->load(['customer', 'project', 'domains', 'modules'])),
+            'data' => new StoreResource($store->fresh()->load(['customer', 'domains', 'modules'])),
         ], 201);
     }
 
     public function show(Store $store): JsonResponse
     {
-        $store->load(['customer', 'project', 'domains', 'modules']);
+        $store->load(['customer', 'domains', 'modules']);
 
         return response()->json([
             'data' => new StoreResource($store),
@@ -112,7 +170,7 @@ class StoreController extends Controller
 
         return response()->json([
             'message' => 'وب‌سایت به‌روزرسانی شد.',
-            'data' => new StoreResource($store->fresh()->load(['customer', 'project', 'domains', 'modules'])),
+            'data' => new StoreResource($store->fresh()->load(['customer', 'domains', 'modules'])),
         ]);
     }
 

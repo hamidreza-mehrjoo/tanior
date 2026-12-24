@@ -16,7 +16,7 @@ export default function NewRequestPage() {
         </Link>
         <h1 className="text-xl font-bold text-ink">ثبت درخواست جدید</h1>
         <p className="text-sm text-muted-foreground">
-          نوع درخواست را انتخاب کنید: طراحی وب‌سایت، تغییرات در سایت، تغییر رمز یا نام کاربری و
+          نوع درخواست را انتخاب کنید: طراحی وب‌سایت، تغییرات در سایت، تغییر نام کاربری و
           درخواست کلی.
         </p>
       </header>

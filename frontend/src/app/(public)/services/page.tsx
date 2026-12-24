@@ -5,7 +5,7 @@ import { ArrowLeft, Building2, CheckCircle2, LifeBuoy, Palette, Search, Server, 
 import { Reveal } from "@/components/site/reveal";
 import { SectionHeading } from "@/components/site/section-heading";
 import { Button } from "@/components/ui/button";
-import { services, steps, websiteTypes } from "@/lib/site";
+import { steps } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "خدمات",
@@ -126,30 +126,6 @@ export default function ServicesPage() {
               </ul>
             </Reveal>
           ))}
-        </div>
-      </section>
-
-      <section className="border-y border-border bg-white/60 py-20">
-        <div className="container-page">
-          <SectionHeading
-            eyebrow="انواع وب‌سایت"
-            title="برای کدام نوع وب‌سایت درخواست ثبت کنم؟"
-            description="در فرم درخواست، یکی از این گزینه‌ها را انتخاب می‌کنید. اگر مطمئن نیستید، گزینه «سایر» را انتخاب کنید."
-          />
-          <div className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {websiteTypes.map((type, index) => (
-              <Reveal
-                key={type.value}
-                delay={index * 50}
-                className="rounded-xl border border-border bg-card p-5"
-              >
-                <h3 className="text-sm font-semibold text-ink">{type.label}</h3>
-                <p className="mt-1.5 text-xs leading-6 text-muted-foreground">
-                  {type.description}
-                </p>
-              </Reveal>
-            ))}
-          </div>
         </div>
       </section>
 

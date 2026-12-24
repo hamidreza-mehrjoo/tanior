@@ -1,4 +1,4 @@
-import type { ProjectStatus, RequestStatus, RequestType, StoreStatus, WebsiteType } from "./types";
+import type { RequestStatus, RequestType, StoreStatus } from "./types";
 
 export const site = {
   name: "تانیور",
@@ -73,11 +73,6 @@ export const requestTypes: { value: RequestType; label: string; description: str
     description: "تغییر محتوا، صفحه، طراحی یا بخشی از وب‌سایت فعلی شما.",
   },
   {
-    value: "password_change",
-    label: "تغییر رمز عبور",
-    description: "درخواست رمز عبور جدید برای حساب خود.",
-  },
-  {
     value: "username_change",
     label: "تغییر نام کاربری",
     description: "درخواست نام کاربری جدید برای حساب خود.",
@@ -89,44 +84,11 @@ export const requestTypes: { value: RequestType; label: string; description: str
   },
 ];
 
-export const websiteTypes: { value: WebsiteType; label: string; description: string }[] = [
-  {
-    value: "corporate",
-    label: "وب‌سایت شرکتی",
-    description: "برای معرفی شرکت، خدمات و تیم شما.",
-  },
-  {
-    value: "ecommerce",
-    label: "وب‌سایت فروشگاهی",
-    description: "برای فروش آنلاین محصولات و مدیریت سفارش‌ها.",
-  },
-  {
-    value: "real_estate",
-    label: "وب‌سایت املاک",
-    description: "برای نمایش فایل‌ها، مشاوران و درخواست بازدید.",
-  },
-  {
-    value: "service",
-    label: "وب‌سایت خدماتی",
-    description: "برای معرفی خدمات و دریافت درخواست مشتری.",
-  },
-  {
-    value: "personal",
-    label: "وب‌سایت شخصی و نمونه‌کار",
-    description: "برای معرفی مهارت‌ها و پروژه‌های شما.",
-  },
-  {
-    value: "other",
-    label: "سایر / هنوز مشخص نیست",
-    description: "ایده خود را بنویسید؛ کارشناسان راهنمایی می‌کنند.",
-  },
-];
-
 export const steps = [
   {
     title: "ثبت درخواست",
     description:
-      "در چند دقیقه حساب مشتری بسازید و نام کسب‌وکار، زمینه فعالیت و نوع وب‌سایت را ثبت کنید.",
+      "در چند دقیقه حساب مشتری بسازید و نام کسب‌وکار، زمینه فعالیت و آدرس را ثبت کنید.",
   },
   {
     title: "بررسی کارشناسان",
@@ -221,7 +183,7 @@ export const faq = [
   {
     question: "برای ثبت درخواست باید اطلاعات فنی بدانم؟",
     answer:
-      "نه. فقط نام کسب‌وکار، زمینه فعالیت و نوع وب‌سایتی که می‌خواهید را ثبت کنید. انتخاب فناوری، قالب و ماژول کار تیم تانیور است.",
+      "نه. فقط نام کسب‌وکار، زمینه فعالیت، آدرس، شماره‌های تماس و توضیحات را ثبت کنید. انتخاب فناوری، قالب و ماژول کار تیم تانیور است.",
   },
   {
     question: "ثبت درخواست هزینه‌ای دارد؟",
@@ -246,17 +208,6 @@ export const statusOptions: { value: RequestStatus; label: string }[] = [
   { value: "reviewed", label: "بررسی شده" },
   { value: "approved", label: "تأیید شده" },
   { value: "rejected", label: "رد شده" },
-  { value: "cancelled", label: "لغو شده" },
-];
-
-export const projectStatusOptions: { value: ProjectStatus; label: string }[] = [
-  { value: "pending", label: "در انتظار شروع" },
-  { value: "planning", label: "برنامه‌ریزی" },
-  { value: "designing", label: "طراحی" },
-  { value: "developing", label: "توسعه" },
-  { value: "testing", label: "آزمایش و تست" },
-  { value: "ready_for_delivery", label: "آماده تحویل" },
-  { value: "completed", label: "تکمیل شده" },
   { value: "cancelled", label: "لغو شده" },
 ];
 

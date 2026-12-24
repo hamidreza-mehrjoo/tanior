@@ -25,8 +25,6 @@ class AdminWebsiteRequestResource extends JsonResource
             'business_name' => $this->business_name,
             'business_activity' => $this->business_activity,
             'business_address' => $this->business_address,
-            'website_type' => $this->website_type?->value,
-            'website_type_label' => $this->website_type?->label(),
             'description' => $this->description,
             'status' => $this->status->value,
             'status_label' => $this->status->label(),
@@ -39,7 +37,11 @@ class AdminWebsiteRequestResource extends JsonResource
             ] : null),
             'reviewed_at' => $this->reviewed_at?->toIso8601String(),
             'customer' => new UserResource($this->whenLoaded('user')),
-            'projects_count' => $this->whenCounted('projects'),
+            'store' => $this->whenLoaded('store', fn () => $this->store ? [
+                'id' => $this->store->id,
+                'name' => $this->store->name,
+                'slug' => $this->store->slug,
+            ] : null),
             'submitted_at' => $this->created_at?->toIso8601String(),
             'updated_at' => $this->updated_at?->toIso8601String(),
         ];

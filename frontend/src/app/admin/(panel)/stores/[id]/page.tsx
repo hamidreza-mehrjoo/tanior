@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { ArrowRight, Boxes, Globe, Loader2, Power, Save } from "lucide-react";
+import { ArrowRight, Boxes, ExternalLink, Globe, Loader2, Power, Save } from "lucide-react";
 
 import { ErrorBlock, LoadingBlock } from "@/components/shared/loading-block";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -15,14 +15,13 @@ import { useApiData } from "@/hooks/use-api-data";
 import { ApiError, api } from "@/lib/api";
 import { storeStatusVariant, toPersianDigits } from "@/lib/format";
 import { storeStatusOptions } from "@/lib/site";
-import type { Paginated, PlatformModuleStatus, Project, Store, StoreStatus } from "@/lib/types";
+import type { Paginated, PlatformModuleStatus, Store, StoreStatus } from "@/lib/types";
 
 export default function AdminStoreDetailPage() {
   const params = useParams<{ id: string }>();
   const { data, loading, error, reload } = useApiData<{ data: Store }>(
     `/admin/stores/${params.id}`,
   );
-  const { data: projectsData } = useApiData<Paginated<Project>>("/admin/projects?per_page=50");
   const {
     data: modulesData,
     loading: modulesLoading,
@@ -38,7 +37,6 @@ export default function AdminStoreDetailPage() {
   const [slug, setSlug] = useState("");
   const [status, setStatus] = useState<StoreStatus>("active");
   const [primaryDomain, setPrimaryDomain] = useState("");
-  const [projectId, setProjectId] = useState("");
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
@@ -49,12 +47,7 @@ export default function AdminStoreDetailPage() {
     setSlug(store.slug);
     setStatus(store.status);
     setPrimaryDomain(store.primary_domain ?? "");
-    setProjectId(store.project_id ? String(store.project_id) : "");
   }, [store]);
-
-  const customerProjects = (projectsData?.data ?? []).filter(
-    (project) => !store || project.user_id === store.customer_id,
-  );
 
   const runModuleAction = async (
     slug: string,
@@ -111,7 +104,6 @@ export default function AdminStoreDetailPage() {
         slug: slug.trim(),
         status: nextStatus ?? status,
         primary_domain: primaryDomain.trim() || null,
-        project_id: projectId ? Number(projectId) : null,
       });
       setMessage(response.message ?? "وب‌سایت به‌روزرسانی شد.");
       await reload();
@@ -149,7 +141,15 @@ export default function AdminStoreDetailPage() {
                 وب‌سایت شماره {toPersianDigits(store.id)}
               </p>
             </div>
-            <Badge variant={storeStatusVariant[store.status]}>{store.status_label}</Badge>
+            <div className="flex items-center gap-2">
+              <Button asChild variant="outline" size="sm">
+                <Link href={`/site/${store.slug}`} target="_blank">
+                  <ExternalLink className="size-4" aria-hidden="true" />
+                  مشاهده سایت
+                </Link>
+              </Button>
+              <Badge variant={storeStatusVariant[store.status]}>{store.status_label}</Badge>
+            </div>
           </header>
 
           {message ? (
@@ -222,23 +222,6 @@ export default function AdminStoreDetailPage() {
                     onChange={(event) => setPrimaryDomain(event.target.value)}
                     placeholder="cafe-raz.ir"
                   />
-                </div>
-                <div className="space-y-2 sm:col-span-2">
-                  <label htmlFor="store_edit_project" className="text-xs font-medium text-muted-foreground">
-                    پروژه مرتبط
-                  </label>
-                  <NativeSelect
-                    id="store_edit_project"
-                    value={projectId}
-                    onChange={(event) => setProjectId(event.target.value)}
-                  >
-                    <option value="">بدون پروژه</option>
-                    {customerProjects.map((project) => (
-                      <option key={project.id} value={project.id}>
-                        {project.title}
-                      </option>
-                    ))}
-                  </NativeSelect>
                 </div>
               </div>
               <div className="mt-4 flex justify-end">

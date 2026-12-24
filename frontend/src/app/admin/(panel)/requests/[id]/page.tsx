@@ -6,6 +6,8 @@ import { useEffect, useState } from "react";
 import {
   ArrowRight,
   Check,
+  ChevronDown,
+  Globe,
   History,
   KeyRound,
   Loader2,
@@ -28,17 +30,15 @@ import { Textarea } from "@/components/ui/textarea";
 import { useApiData } from "@/hooks/use-api-data";
 import { ApiError, api } from "@/lib/api";
 import { formatDate, formatDateTime, toPersianDigits } from "@/lib/format";
-import { statusOptions, websiteTypes } from "@/lib/site";
+import { statusOptions } from "@/lib/site";
 import type { AdminWebsiteRequest, RequestStatus } from "@/lib/types";
 
 type ContactRow = { title: string; phone_number: string };
 
 const fieldLabels: Record<string, string> = {
-  site_title: "عنوان وب‌سایت",
   business_name: "نام کسب‌وکار",
   business_activity: "زمینه فعالیت",
-  business_address: "نشانی کسب‌وکار",
-  website_type: "نوع وب‌سایت",
+  business_address: "آدرس کسب‌وکار",
   description: "توضیحات",
   contacts: "شماره‌های تماس",
   status: "وضعیت",
@@ -59,11 +59,9 @@ export default function AdminRequestDetailPage() {
   );
 
   const request = data?.data;
-  const [siteTitle, setSiteTitle] = useState("");
   const [businessName, setBusinessName] = useState("");
   const [businessActivity, setBusinessActivity] = useState("");
   const [businessAddress, setBusinessAddress] = useState("");
-  const [websiteType, setWebsiteType] = useState("");
   const [description, setDescription] = useState("");
   const [contacts, setContacts] = useState<ContactRow[]>([]);
   const [savingInfo, setSavingInfo] = useState(false);
@@ -72,8 +70,6 @@ export default function AdminRequestDetailPage() {
   const [savingStatus, setSavingStatus] = useState(false);
   const [note, setNote] = useState("");
   const [savingNote, setSavingNote] = useState(false);
-  const [newPassword, setNewPassword] = useState("");
-  const [newPasswordConfirmation, setNewPasswordConfirmation] = useState("");
   const [newUsername, setNewUsername] = useState("");
   const [applying, setApplying] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -81,11 +77,9 @@ export default function AdminRequestDetailPage() {
 
   useEffect(() => {
     if (!request) return;
-    setSiteTitle(request.site_title ?? "");
     setBusinessName(request.business_name ?? "");
     setBusinessActivity(request.business_activity ?? "");
     setBusinessAddress(request.business_address ?? "");
-    setWebsiteType(request.website_type ?? "");
     setDescription(request.description ?? "");
     setContacts(
       (request.contacts ?? []).map((contact) => ({
@@ -110,11 +104,9 @@ export default function AdminRequestDetailPage() {
       const response = await api.patch<{ message: string }>(
         `/admin/website-requests/${params.id}`,
         {
-          site_title: siteTitle.trim() || null,
           business_name: businessName.trim() || null,
           business_activity: businessActivity.trim() || null,
           business_address: businessAddress.trim() || null,
-          website_type: websiteType || null,
           description: description.trim() || null,
           contacts: contacts.map((contact, index) => ({
             title: contact.title.trim(),
@@ -188,16 +180,7 @@ export default function AdminRequestDetailPage() {
   const applyAccountChange = async () => {
     if (!request) return;
 
-    if (request.type === "password_change") {
-      if (newPassword.length < 8) {
-        setFormError("رمز عبور جدید باید حداقل ۸ کاراکتر باشد.");
-        return;
-      }
-      if (newPassword !== newPasswordConfirmation) {
-        setFormError("رمز عبور جدید و تکرار آن یکسان نیستند.");
-        return;
-      }
-    } else if (!newUsername.trim()) {
+    if (!newUsername.trim()) {
       setFormError("نام کاربری جدید را وارد کنید.");
       return;
     }
@@ -206,17 +189,11 @@ export default function AdminRequestDetailPage() {
     setFormError(null);
     setMessage(null);
     try {
-      const payload =
-        request.type === "password_change"
-          ? { password: newPassword, password_confirmation: newPasswordConfirmation }
-          : { username: newUsername.trim() };
       const response = await api.post<{ message: string }>(
         `/admin/website-requests/${params.id}/apply-change`,
-        payload,
+        { username: newUsername.trim() },
       );
       setMessage(response.message ?? "تغییر حساب اعمال شد.");
-      setNewPassword("");
-      setNewPasswordConfirmation("");
       setNewUsername("");
       await reload();
     } catch (requestError) {
@@ -254,8 +231,44 @@ export default function AdminRequestDetailPage() {
                 {formatDate(request.submitted_at)}
               </p>
             </div>
-            <StatusBadge status={request.status} label={request.status_label} />
+            <div className="flex flex-wrap items-center gap-2">
+              <StatusBadge status={request.status} label={request.status_label} />
+              {request.type === "website_design" &&
+              request.status !== "cancelled" &&
+              request.status !== "rejected" &&
+              !request.store ? (
+                <Button asChild size="sm">
+                  <Link href={`/admin/requests/${request.id}/website`}>
+                    <Globe className="size-4" aria-hidden="true" />
+                    ساخت وب سایت
+                  </Link>
+                </Button>
+              ) : null}
+            </div>
           </header>
+
+          {request.store ? (
+            <Alert variant="success">
+              <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
+                <span>وب‌سایت «{request.store.name}» برای این درخواست ساخته شده است.</span>
+                <span className="flex flex-wrap items-center gap-3">
+                  <Link
+                    href={`/site/${request.store.slug}`}
+                    target="_blank"
+                    className="text-primary hover:underline"
+                  >
+                    مشاهده سایت
+                  </Link>
+                  <Link
+                    href={`/admin/stores/${request.store.id}`}
+                    className="text-primary hover:underline"
+                  >
+                    مدیریت وب‌سایت
+                  </Link>
+                </span>
+              </AlertDescription>
+            </Alert>
+          ) : null}
 
           {message ? (
             <Alert variant="success">
@@ -279,16 +292,6 @@ export default function AdminRequestDetailPage() {
 
                 <div className="mt-4 grid gap-4 sm:grid-cols-2">
                   <div className="space-y-2">
-                    <label htmlFor="admin_site_title" className="text-xs font-medium text-muted-foreground">
-                      عنوان وب‌سایت
-                    </label>
-                    <Input
-                      id="admin_site_title"
-                      value={siteTitle}
-                      onChange={(event) => setSiteTitle(event.target.value)}
-                    />
-                  </div>
-                  <div className="space-y-2">
                     <label htmlFor="admin_business_name" className="text-xs font-medium text-muted-foreground">
                       نام کسب‌وکار
                     </label>
@@ -308,26 +311,9 @@ export default function AdminRequestDetailPage() {
                       onChange={(event) => setBusinessActivity(event.target.value)}
                     />
                   </div>
-                  <div className="space-y-2">
-                    <label htmlFor="admin_website_type" className="text-xs font-medium text-muted-foreground">
-                      نوع وب‌سایت
-                    </label>
-                    <NativeSelect
-                      id="admin_website_type"
-                      value={websiteType}
-                      onChange={(event) => setWebsiteType(event.target.value)}
-                    >
-                      <option value="">انتخاب نشده</option>
-                      {websiteTypes.map((option) => (
-                        <option key={option.value} value={option.value}>
-                          {option.label}
-                        </option>
-                      ))}
-                    </NativeSelect>
-                  </div>
                   <div className="space-y-2 sm:col-span-2">
                     <label htmlFor="admin_business_address" className="text-xs font-medium text-muted-foreground">
-                      نشانی کسب‌وکار
+                      آدرس کسب‌وکار
                     </label>
                     <Input
                       id="admin_business_address"
@@ -427,50 +413,6 @@ export default function AdminRequestDetailPage() {
                 </div>
               </section>
 
-              <section className="rounded-2xl border border-border bg-card p-5 sm:p-6">
-                <h2 className="flex items-center gap-2 text-sm font-semibold text-ink">
-                  <History className="size-4 text-primary" aria-hidden="true" />
-                  تاریخچه تغییرات
-                </h2>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  اطلاعات اصلی ثبت‌شده توسط مشتری از اصلاحات بعدی مدیر قابل تشخیص است.
-                </p>
-                {request.revisions && request.revisions.length > 0 ? (
-                  <ol className="mt-4 space-y-3">
-                    {request.revisions.map((revision) => (
-                      <li key={revision.id} className="rounded-xl border border-border bg-background p-3">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <p className="text-sm font-medium text-ink">{revision.action_label}</p>
-                          <p className="text-[0.7rem] text-muted-foreground">
-                            {formatDateTime(revision.created_at)}
-                          </p>
-                        </div>
-                        <p className="mt-1 text-xs text-muted-foreground">
-                          {revision.actor?.full_name ?? "سیستم"}
-                          {revision.actor ? ` — ${toPersianDigits(revision.actor.id)}` : ""}
-                        </p>
-                        {revision.changes ? (
-                          <ul className="mt-2 space-y-1 text-xs leading-6 text-ink">
-                            {Object.entries(revision.changes).map(([key, value]) => (
-                              <li key={key}>
-                                <span className="text-muted-foreground">
-                                  {fieldLabels[key] ?? key}:
-                                </span>{" "}
-                                {showValue((value as { from?: unknown })?.from)} ←{" "}
-                                {showValue((value as { to?: unknown })?.to)}
-                              </li>
-                            ))}
-                          </ul>
-                        ) : null}
-                      </li>
-                    ))}
-                  </ol>
-                ) : (
-                  <p className="mt-4 rounded-xl bg-muted px-3 py-3 text-xs text-muted-foreground">
-                    هنوز تاریخچه‌ای ثبت نشده است.
-                  </p>
-                )}
-              </section>
             </div>
 
             <div className="space-y-5">
@@ -531,7 +473,7 @@ export default function AdminRequestDetailPage() {
                 </div>
               </section>
 
-              {request.type === "password_change" || request.type === "username_change" ? (
+              {request.type === "username_change" ? (
                 <section className="rounded-2xl border border-border bg-card p-5 sm:p-6">
                   <h2 className="flex items-center gap-2 text-sm font-semibold text-ink">
                     <KeyRound className="size-4 text-primary" aria-hidden="true" />
@@ -542,68 +484,32 @@ export default function AdminRequestDetailPage() {
                     تأیید می‌شود.
                   </p>
 
-                  {request.type === "password_change" ? (
-                    <div className="mt-4 space-y-3">
-                      <Input
-                        type="password"
-                        value={newPassword}
-                        onChange={(event) => setNewPassword(event.target.value)}
-                        placeholder="رمز عبور جدید"
-                        autoComplete="new-password"
-                        dir="ltr"
-                        aria-label="رمز عبور جدید"
-                      />
-                      <Input
-                        type="password"
-                        value={newPasswordConfirmation}
-                        onChange={(event) => setNewPasswordConfirmation(event.target.value)}
-                        placeholder="تکرار رمز عبور جدید"
-                        autoComplete="new-password"
-                        dir="ltr"
-                        aria-label="تکرار رمز عبور جدید"
-                      />
-                      <Button
-                        size="sm"
-                        className="w-full"
-                        onClick={() => void applyAccountChange()}
-                        disabled={applying}
-                      >
-                        {applying ? (
-                          <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-                        ) : (
-                          <KeyRound className="size-4" aria-hidden="true" />
-                        )}
-                        ثبت رمز جدید
-                      </Button>
-                    </div>
-                  ) : (
-                    <div className="mt-4 space-y-3">
-                      <p className="text-xs text-muted-foreground" dir="ltr">
-                        نام کاربری فعلی: @{request.customer?.username}
-                      </p>
-                      <Input
-                        value={newUsername}
-                        onChange={(event) => setNewUsername(event.target.value)}
-                        placeholder="نام کاربری جدید"
-                        autoComplete="off"
-                        dir="ltr"
-                        aria-label="نام کاربری جدید"
-                      />
-                      <Button
-                        size="sm"
-                        className="w-full"
-                        onClick={() => void applyAccountChange()}
-                        disabled={applying}
-                      >
-                        {applying ? (
-                          <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-                        ) : (
-                          <KeyRound className="size-4" aria-hidden="true" />
-                        )}
-                        ثبت نام کاربری جدید
-                      </Button>
-                    </div>
-                  )}
+                  <div className="mt-4 space-y-3">
+                    <p className="text-xs text-muted-foreground" dir="ltr">
+                      نام کاربری فعلی: @{request.customer?.username}
+                    </p>
+                    <Input
+                      value={newUsername}
+                      onChange={(event) => setNewUsername(event.target.value)}
+                      placeholder="نام کاربری جدید"
+                      autoComplete="off"
+                      dir="ltr"
+                      aria-label="نام کاربری جدید"
+                    />
+                    <Button
+                      size="sm"
+                      className="w-full"
+                      onClick={() => void applyAccountChange()}
+                      disabled={applying}
+                    >
+                      {applying ? (
+                        <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                      ) : (
+                        <KeyRound className="size-4" aria-hidden="true" />
+                      )}
+                      ثبت نام کاربری جدید
+                    </Button>
+                  </div>
                 </section>
               ) : null}
 
@@ -672,6 +578,73 @@ export default function AdminRequestDetailPage() {
               </section>
             </div>
           </div>
+
+          <details className="group rounded-2xl border border-border bg-card">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-5 sm:p-6 [&::-webkit-details-marker]:hidden">
+              <div>
+                <h2 className="flex items-center gap-2 text-sm font-semibold text-ink">
+                  <History className="size-4 text-primary" aria-hidden="true" />
+                  تاریخچه تغییرات
+                </h2>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  اطلاعات اصلی ثبت‌شده توسط مشتری از اصلاحات بعدی مدیر قابل تشخیص است.
+                </p>
+              </div>
+              <ChevronDown
+                className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180"
+                aria-hidden="true"
+              />
+            </summary>
+            <div className="border-t border-border p-5 sm:p-6">
+              {request.revisions && request.revisions.length > 0 ? (
+                <ol className="space-y-3">
+                  {request.revisions.map((revision) => (
+                    <li key={revision.id} className="rounded-xl border border-border bg-background p-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="text-sm font-medium text-ink">{revision.action_label}</p>
+                        <p className="text-[0.7rem] text-muted-foreground">
+                          {formatDateTime(revision.created_at)}
+                        </p>
+                      </div>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        {revision.actor?.full_name ?? "سیستم"}
+                        {revision.actor ? ` — ${toPersianDigits(revision.actor.id)}` : ""}
+                      </p>
+                      {revision.changes ? (
+                        <ul className="mt-2 space-y-1 text-xs leading-6 text-ink">
+                          {Object.entries(revision.changes).map(([key, value]) => {
+                            const isDiff =
+                              value !== null &&
+                              typeof value === "object" &&
+                              ("from" in value || "to" in value);
+                            return (
+                              <li key={key}>
+                                <span className="text-muted-foreground">
+                                  {fieldLabels[key] ?? key}:
+                                </span>{" "}
+                                {isDiff ? (
+                                  <>
+                                    {showValue((value as { from?: unknown }).from)} ←{" "}
+                                    {showValue((value as { to?: unknown }).to)}
+                                  </>
+                                ) : (
+                                  showValue(value)
+                                )}
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      ) : null}
+                    </li>
+                  ))}
+                </ol>
+              ) : (
+                <p className="rounded-xl bg-muted px-3 py-3 text-xs text-muted-foreground">
+                  هنوز تاریخچه‌ای ثبت نشده است.
+                </p>
+              )}
+            </div>
+          </details>
         </>
       ) : null}
     </div>

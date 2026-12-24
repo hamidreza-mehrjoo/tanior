@@ -25,8 +25,6 @@ class WebsiteRequestResource extends JsonResource
             'business_name' => $this->business_name,
             'business_activity' => $this->business_activity,
             'business_address' => $this->business_address,
-            'website_type' => $this->website_type?->value,
-            'website_type_label' => $this->website_type?->label(),
             'description' => $this->description,
             'status' => $this->status->value,
             'status_label' => $this->status->label(),

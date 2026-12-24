@@ -29,7 +29,6 @@ import {
   services,
   site,
   steps,
-  websiteTypes,
 } from "@/lib/site";
 
 const serviceIcons = [Palette, ShoppingBag, Building2, Search, LifeBuoy, Server];
@@ -209,34 +208,6 @@ export default function HomePage() {
               </Link>
             </Button>
           </div>
-        </div>
-      </section>
-
-      {/* 4. Website types */}
-      <section className="container-page py-20 lg:py-24" aria-labelledby="types-title">
-        <SectionHeading
-          eyebrow="انواع وب‌سایت"
-          title={<span id="types-title">برای هر کسب‌وکار، یک نوع وب‌سایت مناسب</span>}
-          description="در زمان ثبت درخواست فقط نوع وب‌سایت خود را انتخاب می‌کنید. انتخاب فناوری، ساختار و ماژول‌ها کار تیم تانیور است."
-        />
-        <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {websiteTypes.map((type, index) => (
-            <Reveal
-              key={type.value}
-              delay={index * 50}
-              className="flex items-start gap-3 rounded-2xl border border-border bg-card p-5"
-            >
-              <span className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-lg bg-secondary text-primary">
-                <Building2 className="size-4" aria-hidden="true" />
-              </span>
-              <div>
-                <h3 className="text-sm font-semibold text-ink">{type.label}</h3>
-                <p className="mt-1.5 text-xs leading-6 text-muted-foreground">
-                  {type.description}
-                </p>
-              </div>
-            </Reveal>
-          ))}
         </div>
       </section>
 

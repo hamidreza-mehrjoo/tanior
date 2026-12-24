@@ -1,10 +1,8 @@
 <?php
 
-use App\Enums\ProjectStatus;
 use App\Enums\RequestType;
 use App\Enums\StoreStatus;
 use App\Enums\WebsiteRequestStatus;
-use App\Enums\WebsiteType;
 use App\Http\Controllers\Api\V1\Admin\AuthController as AdminAuthController;
 use App\Http\Controllers\Api\V1\Admin\CustomerController as AdminCustomerController;
 use App\Http\Controllers\Api\V1\Admin\CustomerInvoiceController;
@@ -15,14 +13,12 @@ use App\Http\Controllers\Api\V1\Admin\CustomerStatusController;
 use App\Http\Controllers\Api\V1\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Api\V1\Admin\ModuleController as AdminModuleController;
 use App\Http\Controllers\Api\V1\Admin\StoreModuleController as AdminStoreModuleController;
-use App\Http\Controllers\Api\V1\Admin\ProjectController as AdminProjectController;
 use App\Http\Controllers\Api\V1\Admin\StoreController as AdminStoreController;
 use App\Http\Controllers\Api\V1\Admin\WebsiteRequestController as AdminWebsiteRequestController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\DashboardController;
 use App\Http\Controllers\Api\V1\InvoiceController;
 use App\Http\Controllers\Api\V1\ProfileController;
-use App\Http\Controllers\Api\V1\ProjectController;
 use App\Http\Controllers\Api\V1\StoreController;
 use App\Http\Controllers\Api\V1\WebsiteRequestController;
 use App\Modules\GoldShop\Controllers\GoldCategoryController;
@@ -38,13 +34,6 @@ Route::prefix('v1')->group(function () {
         'data' => ['status' => 'ok', 'service' => 'tanior-api', 'version' => 'v1'],
     ]));
 
-    Route::get('/website-types', fn () => response()->json([
-        'data' => collect(WebsiteType::cases())->map(fn (WebsiteType $type) => [
-            'value' => $type->value,
-            'label' => $type->label(),
-        ])->all(),
-    ]));
-
     Route::get('/request-types', fn () => response()->json([
         'data' => collect(RequestType::cases())->map(fn (RequestType $type) => [
             'value' => $type->value,
@@ -54,13 +43,6 @@ Route::prefix('v1')->group(function () {
 
     Route::get('/request-statuses', fn () => response()->json([
         'data' => collect(WebsiteRequestStatus::cases())->map(fn ($status) => [
-            'value' => $status->value,
-            'label' => $status->label(),
-        ])->all(),
-    ]));
-
-    Route::get('/project-statuses', fn () => response()->json([
-        'data' => collect(ProjectStatus::cases())->map(fn ($status) => [
             'value' => $status->value,
             'label' => $status->label(),
         ])->all(),
@@ -101,11 +83,10 @@ Route::prefix('v1')->group(function () {
         Route::get('/website-requests/{websiteRequest}', [WebsiteRequestController::class, 'show'])->whereNumber('websiteRequest');
         Route::patch('/website-requests/{websiteRequest}', [WebsiteRequestController::class, 'update'])->whereNumber('websiteRequest');
         Route::post('/website-requests/{websiteRequest}/cancel', [WebsiteRequestController::class, 'cancel'])->whereNumber('websiteRequest');
-
-        Route::get('/projects', [ProjectController::class, 'index']);
-        Route::get('/projects/{project}', [ProjectController::class, 'show'])->whereNumber('project');
+        Route::post('/website-requests/{websiteRequest}/store', [StoreController::class, 'storeFromRequest'])->whereNumber('websiteRequest');
 
         Route::get('/stores', [StoreController::class, 'index']);
+        Route::get('/stores/check-slug', [StoreController::class, 'checkSlug']);
         Route::get('/stores/{store}', [StoreController::class, 'show'])->whereNumber('store');
 
         Route::get('/invoices', [InvoiceController::class, 'index']);
@@ -178,15 +159,6 @@ Route::prefix('v1')->group(function () {
                 Route::post('/website-requests/{websiteRequest}/apply-change', [AdminWebsiteRequestController::class, 'applyAccountChange'])->whereNumber('websiteRequest');
             });
 
-            // Projects
-            Route::middleware('can:manage-projects')->group(function () {
-                Route::get('/staff', [\App\Http\Controllers\Api\V1\Admin\StaffController::class, 'index']);
-                Route::get('/projects', [AdminProjectController::class, 'index']);
-                Route::post('/projects', [AdminProjectController::class, 'store']);
-                Route::get('/projects/{project}', [AdminProjectController::class, 'show'])->whereNumber('project');
-                Route::patch('/projects/{project}', [AdminProjectController::class, 'update'])->whereNumber('project');
-            });
-
             // Modules (installed registry)
             Route::middleware('can:manage-stores')->group(function () {
                 Route::get('/modules', [AdminModuleController::class, 'index']);
@@ -195,7 +167,7 @@ Route::prefix('v1')->group(function () {
             // Stores (customer websites)
             Route::middleware('can:manage-stores')->group(function () {
                 Route::get('/stores', [AdminStoreController::class, 'index']);
-                Route::post('/stores', [AdminStoreController::class, 'store']);
+                Route::post('/website-requests/{websiteRequest}/store', [AdminStoreController::class, 'storeFromRequest'])->whereNumber('websiteRequest');
                 Route::get('/stores/{store}', [AdminStoreController::class, 'show'])->whereNumber('store');
                 Route::patch('/stores/{store}', [AdminStoreController::class, 'update'])->whereNumber('store');
 

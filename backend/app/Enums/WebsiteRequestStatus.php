@@ -3,7 +3,7 @@
 namespace App\Enums;
 
 /**
- * Status of a website request. This is separate from ProjectStatus.
+ * Status of a website request.
  */
 enum WebsiteRequestStatus: string
 {

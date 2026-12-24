@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Globe } from "lucide-react";
+import Link from "next/link";
+import { ExternalLink, Globe } from "lucide-react";
 
 import { EmptyState } from "@/components/shared/empty-state";
 import { ErrorBlock, LoadingBlock } from "@/components/shared/loading-block";
@@ -43,7 +44,7 @@ export default function CustomerWebsitesPage() {
         <EmptyState
           icon={Globe}
           title="هنوز وب‌سایتی ندارید"
-          description="بعد از تکمیل پروژه، وب‌سایت شما در این بخش نمایش داده می‌شود."
+          description="بعد از تکمیل درخواست، وب‌سایت شما در این بخش نمایش داده می‌شود."
         />
       ) : (
         <>
@@ -54,8 +55,8 @@ export default function CustomerWebsitesPage() {
                   <TableHead>نام وب‌سایت</TableHead>
                   <TableHead>نشانی (slug)</TableHead>
                   <TableHead>دامنه</TableHead>
-                  <TableHead>پروژه</TableHead>
                   <TableHead>وضعیت</TableHead>
+                  <TableHead>سایت</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -68,11 +69,18 @@ export default function CustomerWebsitesPage() {
                     <TableCell className="text-muted-foreground">
                       <span dir="ltr">{store.primary_domain ?? "—"}</span>
                     </TableCell>
-                    <TableCell className="text-muted-foreground">
-                      {store.project?.title ?? "—"}
-                    </TableCell>
                     <TableCell>
                       <Badge variant={storeStatusVariant[store.status]}>{store.status_label}</Badge>
+                    </TableCell>
+                    <TableCell>
+                      <Link
+                        href={`/site/${store.slug}`}
+                        target="_blank"
+                        className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+                      >
+                        مشاهده سایت
+                        <ExternalLink className="size-3.5" aria-hidden="true" />
+                      </Link>
                     </TableCell>
                   </TableRow>
                 ))}

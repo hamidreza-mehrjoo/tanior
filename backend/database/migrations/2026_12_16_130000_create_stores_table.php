@@ -11,7 +11,6 @@ return new class extends Migration
         Schema::create('stores', function (Blueprint $table) {
             $table->id();
             $table->foreignId('customer_id')->constrained('users')->cascadeOnUpdate()->cascadeOnDelete();
-            $table->foreignId('project_id')->nullable()->constrained()->nullOnDelete();
             $table->string('name', 150);
             $table->string('slug', 150)->unique();
             $table->string('status', 20)->default('active')->index();

@@ -77,4 +77,16 @@ return [
         public_path('storage') => storage_path('app/public'),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Customer Websites Folder
+    |--------------------------------------------------------------------------
+    |
+    | Every customer site lives in its own folder under this path. The folder
+    | name is the Store slug and every site is served from that folder.
+    |
+    */
+
+    'websites_path' => env('WEBSITES_PATH', base_path('../websites')),
+
 ];

@@ -6,9 +6,7 @@ use App\Enums\WebsiteRequestStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\AdminWebsiteRequestResource;
 use App\Http\Resources\CustomerResource;
-use App\Http\Resources\ProjectResource;
 use App\Http\Resources\StoreResource;
-use App\Models\Project;
 use App\Models\Store;
 use App\Models\User;
 use App\Models\WebsiteRequest;
@@ -41,14 +39,8 @@ class DashboardController extends Controller
             ->limit(5)
             ->get();
 
-        $recentProjects = Project::query()
-            ->with(['customer', 'websiteRequest', 'assignee'])
-            ->latest()
-            ->limit(5)
-            ->get();
-
         $recentStores = Store::query()
-            ->with(['customer', 'project'])
+            ->with(['customer'])
             ->latest()
             ->limit(5)
             ->get();
@@ -58,13 +50,11 @@ class DashboardController extends Controller
                 'stats' => [
                     'total_customers' => User::query()->where('role', 'customer')->count(),
                     'total_requests' => array_sum($byStatus),
-                    'total_projects' => Project::query()->count(),
                     'total_stores' => Store::query()->count(),
                     'by_status' => $byStatus,
                 ],
                 'recent_customers' => CustomerResource::collection($recentCustomers),
                 'recent_requests' => AdminWebsiteRequestResource::collection($recentRequests),
-                'recent_projects' => ProjectResource::collection($recentProjects),
                 'recent_stores' => StoreResource::collection($recentStores),
             ],
         ]);

@@ -6,7 +6,6 @@ import {
   CheckCircle2,
   Clock3,
   FileText,
-  FolderKanban,
   Globe,
   PlusCircle,
   Sparkles,
@@ -63,12 +62,11 @@ export default function DashboardPage() {
         <ErrorBlock message={error} onRetry={reload} />
       ) : (
         <>
-          <section aria-label="آمار درخواست‌ها" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+          <section aria-label="آمار درخواست‌ها" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
             <StatCard label="کل درخواست‌ها" value={stats?.total ?? 0} icon={FileText} tone="brand" />
             <StatCard label="در انتظار بررسی" value={stats?.pending_review ?? 0} icon={Clock3} tone="amber" />
             <StatCard label="در جریان" value={stats?.active ?? 0} icon={Timer} tone="sky" />
             <StatCard label="تأیید شده" value={stats?.approved ?? 0} icon={CheckCircle2} tone="emerald" />
-            <StatCard label="پروژه‌ها" value={stats?.projects ?? 0} icon={FolderKanban} tone="slate" />
             <StatCard label="وب‌سایت‌ها" value={stats?.stores ?? 0} icon={Globe} tone="rose" />
           </section>
 

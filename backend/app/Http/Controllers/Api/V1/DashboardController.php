@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Api\V1;
 use App\Enums\WebsiteRequestStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\WebsiteRequestResource;
-use App\Models\Project;
 use App\Models\Store;
 use App\Models\WebsiteRequest;
 use Illuminate\Http\JsonResponse;
@@ -46,7 +45,6 @@ class DashboardController extends Controller
                     'rejected' => $byStatus['rejected'],
                     'cancelled' => $byStatus['cancelled'],
                     'active' => $byStatus['pending_review'] + $byStatus['under_review'] + $byStatus['reviewed'],
-                    'projects' => Project::query()->forCustomer($user)->count(),
                     'stores' => Store::query()->forCustomer($user)->count(),
                 ],
                 'recent_requests' => WebsiteRequestResource::collection($recent),

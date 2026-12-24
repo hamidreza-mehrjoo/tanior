@@ -9,6 +9,7 @@ import {
   CalendarDays,
   CircleAlert,
   FileText,
+  Globe,
   Loader2,
   MapPin,
   Pencil,
@@ -89,12 +90,20 @@ export default function RequestDetailPage() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-3">
             <h1 className="text-xl font-bold text-ink">
-              {request?.site_title ?? request?.business_name ?? "جزئیات درخواست"}
+              {request?.business_name ?? request?.type_label ?? "جزئیات درخواست"}
             </h1>
             {request ? <StatusBadge status={request.status} label={request.status_label} /> : null}
           </div>
           {request ? (
             <div className="flex flex-wrap gap-2">
+              {request.type === "website_design" && !stopped ? (
+                <Button asChild size="sm">
+                  <Link href={`/dashboard/requests/${request.id}/website`}>
+                    <Globe className="size-4" aria-hidden="true" />
+                    ساخت وب سایت
+                  </Link>
+                </Button>
+              ) : null}
               {request.can_edit ? (
                 <Button asChild variant="outline" size="sm">
                   <Link href={`/dashboard/requests/${request.id}/edit`}>
@@ -165,12 +174,6 @@ export default function RequestDetailPage() {
                       {request.type_label}
                     </dd>
                   </div>
-                  {request.site_title ? (
-                    <div>
-                      <dt className="text-xs text-muted-foreground">عنوان وب‌سایت</dt>
-                      <dd className="mt-1 text-sm font-medium text-ink">{request.site_title}</dd>
-                    </div>
-                  ) : null}
                   {request.business_name ? (
                     <div>
                       <dt className="text-xs text-muted-foreground">نام کسب‌وکار</dt>
@@ -190,18 +193,10 @@ export default function RequestDetailPage() {
                   ) : null}
                   {request.business_address ? (
                     <div className="sm:col-span-2">
-                      <dt className="text-xs text-muted-foreground">نشانی کسب‌وکار</dt>
+                      <dt className="text-xs text-muted-foreground">آدرس</dt>
                       <dd className="mt-1 flex items-center gap-1.5 text-sm font-medium text-ink">
                         <MapPin className="size-4 text-primary" aria-hidden="true" />
                         {request.business_address}
-                      </dd>
-                    </div>
-                  ) : null}
-                  {request.website_type_label ? (
-                    <div>
-                      <dt className="text-xs text-muted-foreground">نوع وب‌سایت</dt>
-                      <dd className="mt-1 text-sm font-medium text-ink">
-                        {request.website_type_label}
                       </dd>
                     </div>
                   ) : null}

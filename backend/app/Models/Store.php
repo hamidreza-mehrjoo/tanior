@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
- * A Store is an actual customer website. It is separate from a Project.
+ * A Store is an actual customer website.
  */
 class Store extends Model
 {
@@ -19,7 +19,7 @@ class Store extends Model
 
     protected $fillable = [
         'customer_id',
-        'project_id',
+        'website_request_id',
         'name',
         'slug',
         'status',
@@ -47,11 +47,11 @@ class Store extends Model
     }
 
     /**
-     * @return BelongsTo<Project, $this>
+     * @return BelongsTo<WebsiteRequest, $this>
      */
-    public function project(): BelongsTo
+    public function websiteRequest(): BelongsTo
     {
-        return $this->belongsTo(Project::class);
+        return $this->belongsTo(WebsiteRequest::class, 'website_request_id');
     }
 
     /**

@@ -13,7 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useSession } from "@/components/providers/session-provider";
 import { ApiError, api } from "@/lib/api";
-import { requestTypes, websiteTypes } from "@/lib/site";
+import { requestTypes } from "@/lib/site";
 import { websiteRequestSchema, type WebsiteRequestValues } from "@/lib/validation";
 import { cn } from "@/lib/utils";
 import type { WebsiteRequest } from "@/lib/types";
@@ -29,11 +29,9 @@ export function RequestForm({ request }: { request?: WebsiteRequest }) {
     resolver: zodResolver(websiteRequestSchema),
     defaultValues: {
       type: request?.type ?? "website_design",
-      site_title: request?.site_title ?? "",
       business_name: request?.business_name ?? "",
       business_activity: request?.business_activity ?? "",
       business_address: request?.business_address ?? "",
-      website_type: request?.website_type ?? "corporate",
       description: request?.description ?? "",
       contacts:
         request?.contacts?.map((contact) => ({
@@ -52,7 +50,6 @@ export function RequestForm({ request }: { request?: WebsiteRequest }) {
     formState: { errors, isSubmitting },
   } = form;
   const selectedType = watch("type");
-  const selectedWebsiteType = watch("website_type");
   const isWebsiteDesign = selectedType === "website_design";
 
   const onSubmit = async (values: WebsiteRequestValues) => {
@@ -64,11 +61,9 @@ export function RequestForm({ request }: { request?: WebsiteRequest }) {
     try {
       if (editing && request) {
         await api.patch<{ data: WebsiteRequest }>(`/website-requests/${request.id}`, {
-          site_title: values.site_title?.trim() || null,
           business_name: values.business_name?.trim() || null,
           business_activity: isWebsiteDesign ? values.business_activity?.trim() || null : null,
-          business_address: values.business_address?.trim() || null,
-          website_type: isWebsiteDesign ? values.website_type : null,
+          business_address: isWebsiteDesign ? values.business_address?.trim() || null : null,
           description: values.description?.trim() || null,
           contacts,
         });
@@ -82,21 +77,17 @@ export function RequestForm({ request }: { request?: WebsiteRequest }) {
       const payload = isWebsiteDesign
         ? {
             type: values.type,
-            site_title: values.site_title,
             business_name: values.business_name,
             business_activity: values.business_activity,
             business_address: values.business_address,
-            website_type: values.website_type,
-            description: values.description?.trim() ? values.description : null,
+            description: values.description?.trim() || null,
             contacts,
           }
         : {
             type: values.type,
-            site_title: null,
             business_name: values.business_name?.trim() ? values.business_name : null,
             business_activity: null,
             business_address: null,
-            website_type: null,
             description: values.description?.trim() ? values.description : null,
             contacts: [],
           };
@@ -197,19 +188,6 @@ export function RequestForm({ request }: { request?: WebsiteRequest }) {
           <h2 className="text-sm font-semibold text-ink">اطلاعات کسب‌وکار</h2>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             <Field
-              label="عنوان وب‌سایت"
-              htmlFor="site_title"
-              required
-              error={errors.site_title?.message}
-            >
-              <Input
-                id="site_title"
-                placeholder="مثلاً کافه راز"
-                aria-invalid={Boolean(errors.site_title)}
-                {...register("site_title")}
-              />
-            </Field>
-            <Field
               label="نام کسب‌وکار"
               htmlFor="business_name"
               required
@@ -237,7 +215,7 @@ export function RequestForm({ request }: { request?: WebsiteRequest }) {
               />
             </Field>
             <Field
-              label="نشانی کسب‌وکار"
+              label="آدرس"
               htmlFor="business_address"
               required
               error={errors.business_address?.message}
@@ -254,14 +232,14 @@ export function RequestForm({ request }: { request?: WebsiteRequest }) {
       ) : (
         <div className="rounded-2xl border border-border bg-card p-5 sm:p-6">
           <Field
-            label="نام وب‌سایت یا کسب‌وکار (اختیاری)"
+            label="نام کسب‌وکار (اختیاری)"
             htmlFor="business_name"
             error={errors.business_name?.message}
-            hint="اگر درخواست به وب‌سایت خاصی مربوط است، نام آن را بنویسید."
+            hint="اگر درخواست به کسب‌وکار خاصی مربوط است، نام آن را بنویسید."
           >
             <Input
               id="business_name"
-              placeholder="مثلاً سایت کافه راز"
+              placeholder="مثلاً کافه راز"
               aria-invalid={Boolean(errors.business_name)}
               {...register("business_name")}
             />
@@ -271,46 +249,6 @@ export function RequestForm({ request }: { request?: WebsiteRequest }) {
 
       {isWebsiteDesign ? (
         <>
-          <fieldset className="rounded-2xl border border-border bg-card p-5 sm:p-6">
-            <legend className="px-1 text-sm font-semibold text-ink">نوع وب‌سایت</legend>
-            <p className="mt-1 text-xs text-muted-foreground">
-              نزدیک‌ترین گزینه را انتخاب کنید. انتخاب فناوری و جزئیات فنی با تیم تانیور است.
-            </p>
-            <div className="mt-4 grid gap-3 sm:grid-cols-2">
-              {websiteTypes.map((type) => (
-                <label
-                  key={type.value}
-                  className={cn(
-                    "flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors",
-                    selectedWebsiteType === type.value
-                      ? "border-primary bg-brand-soft"
-                      : "border-border bg-white hover:border-primary/40",
-                  )}
-                >
-                  <input
-                    type="radio"
-                    value={type.value}
-                    checked={selectedWebsiteType === type.value}
-                    onChange={() => setValue("website_type", type.value, { shouldValidate: true })}
-                    className="mt-1 size-4 accent-[color:var(--primary)]"
-                    name="website_type"
-                  />
-                  <span>
-                    <span className="block text-sm font-medium text-ink">{type.label}</span>
-                    <span className="mt-1 block text-xs leading-6 text-muted-foreground">
-                      {type.description}
-                    </span>
-                  </span>
-                </label>
-              ))}
-            </div>
-            {errors.website_type?.message ? (
-              <p className="mt-2 text-xs text-destructive" role="alert">
-                {errors.website_type.message}
-              </p>
-            ) : null}
-          </fieldset>
-
           <section className="rounded-2xl border border-border bg-card p-5 sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
@@ -394,12 +332,12 @@ export function RequestForm({ request }: { request?: WebsiteRequest }) {
         <Field
           label={isWebsiteDesign ? "توضیحات" : "توضیح درخواست"}
           htmlFor="description"
-          required={!isWebsiteDesign}
+          required
           error={errors.description?.message}
           hint={
             isWebsiteDesign
               ? "هر چیزی که فکر می‌کنید برای ساخت وب‌سایت مهم است: مخاطب، صفحات مورد نیاز، نمونه‌های مورد پسند."
-              : "دقیق بنویسید چه چیزی می‌خواهید. مثلاً تغییر شماره تماس، رمز جدید یا نام کاربری جدید."
+              : "دقیق بنویسید چه چیزی می‌خواهید. مثلاً تغییرات مورد نظر یا نام کاربری جدید."
           }
         >
           <Textarea
@@ -414,11 +352,6 @@ export function RequestForm({ request }: { request?: WebsiteRequest }) {
             {...register("description")}
           />
         </Field>
-        {!editing && selectedType === "password_change" ? (
-          <p className="mt-3 text-xs text-muted-foreground">
-            رمز جدید را در توضیحات ننویسید. کارشناسان برای هماهنگی با شما تماس می‌گیرند.
-          </p>
-        ) : null}
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3">

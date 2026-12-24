@@ -35,3 +35,4 @@ frontend/.turbo/
 # Test / coverage output
 backend/.phpunit.cache/
 backend/coverage/
+backend/storage/testing/

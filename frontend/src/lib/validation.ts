@@ -34,19 +34,9 @@ export const loginSchema = z.object({
 
 export type LoginValues = z.infer<typeof loginSchema>;
 
-export const websiteTypeValues = [
-  "corporate",
-  "ecommerce",
-  "real_estate",
-  "service",
-  "personal",
-  "other",
-] as const;
-
 export const requestTypeValues = [
   "website_design",
   "website_changes",
-  "password_change",
   "username_change",
   "general",
 ] as const;
@@ -61,7 +51,6 @@ export const websiteRequestSchema = z
     type: z.enum(requestTypeValues, {
       message: "نوع درخواست را انتخاب کنید.",
     }),
-    site_title: z.string().trim().max(150, "عنوان وب‌سایت حداکثر ۱۵۰ کاراکتر است.").optional(),
     business_name: z
       .string()
       .trim()
@@ -72,10 +61,7 @@ export const websiteRequestSchema = z
       .trim()
       .max(150, "زمینه فعالیت حداکثر ۱۵۰ کاراکتر است.")
       .optional(),
-    business_address: z.string().trim().max(500, "نشانی حداکثر ۵۰۰ کاراکتر است.").optional(),
-    website_type: z.enum(websiteTypeValues, {
-      message: "نوع وب‌سایت را انتخاب کنید.",
-    }),
+    business_address: z.string().trim().max(500, "آدرس حداکثر ۵۰۰ کاراکتر است.").optional(),
     description: z.string().trim().max(2000, "توضیحات حداکثر ۲۰۰۰ کاراکتر است.").optional(),
     contacts: z
       .array(requestContactSchema)
@@ -84,9 +70,6 @@ export const websiteRequestSchema = z
   })
   .superRefine((data, ctx) => {
     if (data.type === "website_design") {
-      if (!data.site_title) {
-        ctx.addIssue({ code: "custom", path: ["site_title"], message: "عنوان وب‌سایت را وارد کنید." });
-      }
       if (!data.business_name) {
         ctx.addIssue({ code: "custom", path: ["business_name"], message: "نام کسب‌وکار را وارد کنید." });
       }
@@ -94,7 +77,10 @@ export const websiteRequestSchema = z
         ctx.addIssue({ code: "custom", path: ["business_activity"], message: "زمینه فعالیت را وارد کنید." });
       }
       if (!data.business_address) {
-        ctx.addIssue({ code: "custom", path: ["business_address"], message: "نشانی کسب‌وکار را وارد کنید." });
+        ctx.addIssue({ code: "custom", path: ["business_address"], message: "آدرس کسب‌وکار را وارد کنید." });
+      }
+      if (!data.description) {
+        ctx.addIssue({ code: "custom", path: ["description"], message: "توضیحات را وارد کنید." });
       }
       return;
     }

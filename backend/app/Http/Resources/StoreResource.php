@@ -18,7 +18,7 @@ class StoreResource extends JsonResource
         return [
             'id' => $this->id,
             'customer_id' => $this->customer_id,
-            'project_id' => $this->project_id,
+            'website_request_id' => $this->website_request_id,
             'name' => $this->name,
             'slug' => $this->slug,
             'status' => $this->status->value,
@@ -31,12 +31,6 @@ class StoreResource extends JsonResource
                 'username' => $this->customer->username,
                 'mobile' => $this->customer->mobile,
             ]),
-            'project' => $this->whenLoaded('project', fn () => $this->project ? [
-                'id' => $this->project->id,
-                'title' => $this->project->title,
-                'status' => $this->project->status->value,
-                'status_label' => $this->project->status->label(),
-            ] : null),
             'domains' => StoreDomainResource::collection($this->whenLoaded('domains')),
             'modules' => $this->whenLoaded('modules', fn () => $this->modules->map(fn ($module) => [
                 'id' => $module->id,

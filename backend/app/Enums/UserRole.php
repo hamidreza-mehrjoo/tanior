@@ -21,13 +21,12 @@ enum UserRole: string
                 'access-admin',
                 'manage-customers',
                 'manage-requests',
-                'manage-projects',
                 'manage-stores',
                 'manage-gold-shop',
                 'manage-settings',
             ],
             self::SupportStaff => ['access-admin', 'manage-customers', 'manage-requests'],
-            self::Developer => ['access-admin', 'manage-projects', 'manage-stores', 'manage-gold-shop'],
+            self::Developer => ['access-admin', 'manage-stores', 'manage-gold-shop'],
             self::Customer => [],
         };
     }

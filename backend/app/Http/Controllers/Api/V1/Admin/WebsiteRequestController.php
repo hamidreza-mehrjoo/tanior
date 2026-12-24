@@ -29,8 +29,7 @@ class WebsiteRequestController extends Controller
         $to = $this->parseDate($request->query('date_to'));
 
         $requests = WebsiteRequest::query()
-            ->with(['user', 'contacts'])
-            ->withCount('projects')
+            ->with(['user', 'contacts', 'store'])
             ->when(WebsiteRequestStatus::tryFrom($status), fn ($query, $value) => $query->where('status', $value))
             ->when(RequestType::tryFrom($type), fn ($query, $value) => $query->where('type', $value))
             ->when($from, fn ($query, $value) => $query->whereDate('created_at', '>=', $value))
@@ -59,7 +58,7 @@ class WebsiteRequestController extends Controller
 
     public function show(WebsiteRequest $websiteRequest): JsonResponse
     {
-        $websiteRequest->load(['user', 'contacts', 'revisions.user', 'reviewer']);
+        $websiteRequest->load(['user', 'contacts', 'revisions.user', 'reviewer', 'store']);
 
         return response()->json([
             'data' => new AdminWebsiteRequestResource($websiteRequest),
@@ -144,7 +143,7 @@ class WebsiteRequestController extends Controller
     }
 
     /**
-     * Apply a real account change for password and username requests.
+     * Apply a real account change for username requests.
      */
     public function applyAccountChange(ApplyAccountChangeRequest $request, WebsiteRequest $websiteRequest): JsonResponse
     {
@@ -154,11 +153,7 @@ class WebsiteRequestController extends Controller
             abort(404, 'مشتری این درخواست پیدا نشد.');
         }
 
-        if ($websiteRequest->type === RequestType::PasswordChange) {
-            $customer->update(['password' => $request->string('password')->toString()]);
-            $message = 'رمز عبور مشتری تغییر کرد.';
-            $this->appendNote($websiteRequest, 'رمز عبور مشتری توسط مدیر تغییر کرد.');
-        } elseif ($websiteRequest->type === RequestType::UsernameChange) {
+        if ($websiteRequest->type === RequestType::UsernameChange) {
             $previous = $customer->username;
             $customer->update(['username' => $request->string('username')->toString()]);
             $message = 'نام کاربری مشتری از «'.$previous.'» به «'.$customer->username.'» تغییر کرد.';
@@ -201,11 +196,9 @@ class WebsiteRequestController extends Controller
     private function snapshot(WebsiteRequest $websiteRequest): array
     {
         return [
-            'site_title' => $websiteRequest->site_title,
             'business_name' => $websiteRequest->business_name,
             'business_activity' => $websiteRequest->business_activity,
             'business_address' => $websiteRequest->business_address,
-            'website_type' => $websiteRequest->website_type?->value,
             'description' => $websiteRequest->description,
         ];
     }

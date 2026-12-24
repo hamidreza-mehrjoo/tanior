@@ -35,7 +35,6 @@ class WebsiteRequestTest extends TestCase
             'business_name' => 'کافه راز',
             'status' => 'pending_review',
         ]);
-        $this->assertDatabaseCount('projects', 0);
         $this->assertDatabaseCount('stores', 0);
         $this->assertDatabaseCount('store_modules', 0);
     }

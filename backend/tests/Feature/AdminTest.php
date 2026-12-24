@@ -64,7 +64,6 @@ class AdminTest extends TestCase
             ->assertJsonPath('data.stats.total_requests', 2)
             ->assertJsonPath('data.stats.by_status.pending_review', 1)
             ->assertJsonPath('data.stats.by_status.under_review', 1)
-            ->assertJsonPath('data.stats.total_projects', 0)
             ->assertJsonPath('data.stats.total_stores', 0)
             ->assertJsonCount(3, 'data.recent_customers');
     }

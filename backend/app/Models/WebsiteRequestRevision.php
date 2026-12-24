@@ -50,6 +50,7 @@ class WebsiteRequestRevision extends Model
             'status_changed' => 'تغییر وضعیت',
             'note_added' => 'یادداشت داخلی',
             'account_change' => 'اعمال تغییر حساب',
+            'website_created' => 'ساخت وب‌سایت',
             default => $this->action,
         };
     }

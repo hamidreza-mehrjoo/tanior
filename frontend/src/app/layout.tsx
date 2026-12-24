@@ -1,11 +1,17 @@
 import type { Metadata, Viewport } from "next";
-import { Vazirmatn } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 
-const vazirmatn = Vazirmatn({
+const vazirmatn = localFont({
   variable: "--font-vazirmatn",
-  subsets: ["arabic", "latin"],
   display: "swap",
+  src: [
+    { path: "./fonts/Vazirmatn-Regular.woff2", weight: "400", style: "normal" },
+    { path: "./fonts/Vazirmatn-Medium.woff2", weight: "500", style: "normal" },
+    { path: "./fonts/Vazirmatn-SemiBold.woff2", weight: "600", style: "normal" },
+    { path: "./fonts/Vazirmatn-Bold.woff2", weight: "700", style: "normal" },
+  ],
+  fallback: ["ui-sans-serif", "system-ui", "sans-serif"],
 });
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
