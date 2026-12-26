@@ -6,6 +6,7 @@ import { CheckCircle2, Loader2, XCircle } from "lucide-react";
 import { Field } from "@/components/shared/field";
 import { Input } from "@/components/ui/input";
 import { api } from "@/lib/api";
+import { useSiteUrl } from "@/lib/site-url";
 import { cn } from "@/lib/utils";
 
 export type SlugStatus = "idle" | "checking" | "invalid" | "available" | "taken" | "error";
@@ -41,6 +42,7 @@ export function SlugField({
   onStatusChange?: (status: SlugStatus) => void;
 }) {
   const [status, setStatus] = useState<SlugStatus>("idle");
+  const siteUrl = useSiteUrl(value || "example-site");
 
   const updateStatus = (next: SlugStatus) => {
     setStatus(next);
@@ -96,7 +98,7 @@ export function SlugField({
           : undefined;
 
   return (
-    <Field label={label} htmlFor={id} error={error} hint={`آدرس سایت: /site/${value || "..."}`} required>
+    <Field label={label} htmlFor={id} error={error} hint={`آدرس سایت: ${siteUrl}`} required>
       <div className="relative">
         <Input
           id={id}
@@ -114,7 +116,7 @@ export function SlugField({
             status === "taken" && "border-red-500 focus-visible:ring-red-500/30",
           )}
         />
-        <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2">
+        <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2">
           {status === "checking" ? (
             <Loader2 className="size-4 animate-spin text-muted-foreground" aria-hidden="true" />
           ) : status === "available" ? (

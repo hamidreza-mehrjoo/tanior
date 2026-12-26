@@ -59,68 +59,37 @@ class CustomerSiteFolder
         return rtrim($path, '/\\');
     }
 
+    /**
+     * The initial HTML is a template: {{placeholders}} are filled with the
+     * current database values every time /site/<slug> is requested.
+     */
     public static function renderHtml(Store $store): string
     {
-        $configuration = is_array($store->configuration) ? $store->configuration : [];
-
-        $name = self::text($configuration['business_name'] ?? $store->name);
-        $activity = self::text($configuration['business_activity'] ?? null);
-        $address = self::text($configuration['business_address'] ?? null);
-        $description = self::text($configuration['description'] ?? null);
-
-        $contacts = array_values(array_filter(
-            is_array($configuration['contacts'] ?? null) ? $configuration['contacts'] : [],
-            fn ($contact) => is_array($contact) && ! empty($contact['phone_number']),
-        ));
-
-        $safeName = self::escape($name);
-        $details = '';
-
-        if ($activity !== '') {
-            $details .= '<div class="card"><span class="label">زمینه فعالیت</span><strong>'.self::escape($activity).'</strong></div>';
-        }
-
-        if ($address !== '') {
-            $details .= '<div class="card"><span class="label">آدرس</span><strong>'.self::escape($address).'</strong></div>';
-        }
-
-        if ($contacts !== []) {
-            $rows = '';
-            foreach ($contacts as $contact) {
-                $title = self::text($contact['title'] ?? null);
-                $phone = self::escape((string) $contact['phone_number']);
-                $prefix = $title !== '' ? self::escape($title).': ' : '';
-                $rows .= '<p>'.$prefix.'<span dir="ltr">'.$phone.'</span></p>';
-            }
-            $details .= '<div class="card"><span class="label">شماره‌های تماس</span><div class="contacts">'.$rows.'</div></div>';
-        }
-
-        if ($description !== '') {
-            $details .= '<div class="card wide"><span class="label">توضیحات</span><p>'.nl2br(self::escape($description)).'</p></div>';
-        }
-
-        $detailsSection = $details !== '' ? '<section class="details">'.$details.'</section>' : '';
-
         return <<<HTML
 <!doctype html>
 <html lang="fa" dir="rtl">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{$safeName}</title>
+  <title>{{business_name}}</title>
   <link rel="stylesheet" href="/site-assets/vazirmatn.css">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header>{$safeName}</header>
+  <header>{{business_name}}</header>
   <main>
     <section class="hero">
       <h1>سایت در حال توسعه می باشد</h1>
-      <p>وب‌سایت «{$safeName}» به‌زودی آماده می‌شود. لطفاً بعداً دوباره سر بزنید.</p>
+      <p>وب‌سایت «{{business_name}}» به‌زودی آماده می‌شود. لطفاً بعداً دوباره سر بزنید.</p>
     </section>
-    {$detailsSection}
+    <section class="details">
+      <div class="card"><span class="label">زمینه فعالیت</span><strong>{{business_activity}}</strong></div>
+      <div class="card"><span class="label">آدرس</span><strong>{{business_address}}</strong></div>
+      <div class="card"><span class="label">شماره‌های تماس</span><div class="contacts">{{contacts}}</div></div>
+      <div class="card wide"><span class="label">توضیحات</span><p>{{description}}</p></div>
+    </section>
   </main>
-  <footer>© {$safeName}</footer>
+  <footer>© {{business_name}}</footer>
 </body>
 </html>
 HTML;

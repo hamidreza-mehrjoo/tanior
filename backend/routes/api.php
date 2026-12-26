@@ -19,6 +19,7 @@ use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\DashboardController;
 use App\Http\Controllers\Api\V1\InvoiceController;
 use App\Http\Controllers\Api\V1\ProfileController;
+use App\Http\Controllers\Api\V1\PublicSiteController;
 use App\Http\Controllers\Api\V1\StoreController;
 use App\Http\Controllers\Api\V1\WebsiteRequestController;
 use App\Modules\GoldShop\Controllers\GoldCategoryController;
@@ -54,6 +55,15 @@ Route::prefix('v1')->group(function () {
             'label' => $status->label(),
         ])->all(),
     ]));
+
+    // Maps a registered custom domain (store_domains) to its active store slug
+    Route::get('/sites/resolve-domain', [PublicSiteController::class, 'resolveDomain'])
+        ->middleware('throttle:120,1');
+
+    // Public customer website information for the platform renderer
+    Route::get('/sites/{store:slug}', [PublicSiteController::class, 'show'])
+        ->where(['store' => '[a-z0-9]+(?:-[a-z0-9]+)*'])
+        ->middleware('throttle:120,1');
 
     // Public GoldShop storefront (active Store + active GoldShop assignment only)
     Route::prefix('shops/{store:slug}')

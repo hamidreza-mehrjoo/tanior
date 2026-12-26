@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Str;
 
 /**
  * A Store is an actual customer website.
@@ -26,6 +27,15 @@ class Store extends Model
         'primary_domain',
         'configuration',
     ];
+
+    protected static function booted(): void
+    {
+        static::creating(function (Store $store) {
+            if (! is_string($store->uuid) || $store->uuid === '') {
+                $store->uuid = (string) Str::uuid();
+            }
+        });
+    }
 
     /**
      * @return array<string, string>

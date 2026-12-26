@@ -17,6 +17,7 @@ class StoreResource extends JsonResource
     {
         return [
             'id' => $this->id,
+            'uuid' => $this->uuid,
             'customer_id' => $this->customer_id,
             'website_request_id' => $this->website_request_id,
             'name' => $this->name,

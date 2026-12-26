@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { ArrowRight, Boxes, ExternalLink, Globe, Loader2, Power, Save } from "lucide-react";
 
 import { ErrorBlock, LoadingBlock } from "@/components/shared/loading-block";
+import { SiteLink } from "@/components/shared/site-link";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -143,10 +144,10 @@ export default function AdminStoreDetailPage() {
             </div>
             <div className="flex items-center gap-2">
               <Button asChild variant="outline" size="sm">
-                <Link href={`/site/${store.slug}`} target="_blank">
+                <SiteLink slug={store.slug}>
                   <ExternalLink className="size-4" aria-hidden="true" />
                   مشاهده سایت
-                </Link>
+                </SiteLink>
               </Button>
               <Badge variant={storeStatusVariant[store.status]}>{store.status_label}</Badge>
             </div>

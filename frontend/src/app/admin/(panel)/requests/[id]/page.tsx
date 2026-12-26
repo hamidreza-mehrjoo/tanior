@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 
 import { ErrorBlock, LoadingBlock } from "@/components/shared/loading-block";
+import { SiteLink } from "@/components/shared/site-link";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -252,13 +253,12 @@ export default function AdminRequestDetailPage() {
               <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
                 <span>وب‌سایت «{request.store.name}» برای این درخواست ساخته شده است.</span>
                 <span className="flex flex-wrap items-center gap-3">
-                  <Link
-                    href={`/site/${request.store.slug}`}
-                    target="_blank"
+                  <SiteLink
+                    slug={request.store.slug}
                     className="text-primary hover:underline"
                   >
                     مشاهده سایت
-                  </Link>
+                  </SiteLink>
                   <Link
                     href={`/admin/stores/${request.store.id}`}
                     className="text-primary hover:underline"

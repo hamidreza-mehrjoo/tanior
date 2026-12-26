@@ -1,7 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  // Local customer sites are served on <slug>.localhost in development.
+  allowedDevOrigins: ["*.localhost"],
 };
 
 export default nextConfig;

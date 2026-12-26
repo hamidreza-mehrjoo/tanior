@@ -62,9 +62,14 @@ Status enum: `pending`, `planning`, `designing`, `developing`, `testing`,
 Projects are created only by an explicit administrator action (`POST /api/v1/admin/projects`).
 
 ### stores
-`id`, `customer_id` (FK users), `project_id` (nullable FK), `name`, `slug` (unique), `status`
-(`active` | `inactive`), `primary_domain` (nullable), `configuration` (JSON, flexible settings
-only), timestamps, soft deletes.
+`id`, `uuid` (unique, public identifier), `customer_id` (FK users), `project_id` (nullable FK),
+`name`, `slug` (unique), `status` (`active` | `inactive`), `primary_domain` (nullable),
+`configuration` (JSON, flexible settings only), timestamps, soft deletes.
+
+The UUID is generated automatically and exposed in API responses. Internal panel routes
+still use the numeric id with ownership/ability checks. Each website is rendered by the
+platform Next.js app from `websites/<slug>/src/app/page.tsx`; public data comes from
+`/api/v1/sites/{slug}`.
 
 A customer can own multiple stores. A store can exist without a project.
 

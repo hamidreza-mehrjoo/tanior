@@ -31,6 +31,17 @@ const CONTENT_TYPES: Record<string, string> = {
   ".xml": "application/xml; charset=utf-8",
 };
 
+// Files that belong to the Next.js project, not to public site assets.
+const BLOCKED_SEGMENTS = new Set(["node_modules"]);
+const BLOCKED_FILES = new Set([
+  "package.json",
+  "package-lock.json",
+  "tsconfig.json",
+  "next-env.d.ts",
+  "next.config.ts",
+  "readme.md",
+]);
+
 export function isValidSiteSlug(slug: string): boolean {
   return SITE_SLUG_PATTERN.test(slug);
 }
@@ -59,7 +70,31 @@ export async function readSiteFile(
   slug: string,
   segments: string[],
 ): Promise<{ content: Buffer; contentType: string } | null> {
-  if (segments.some((segment) => segment.includes("\0"))) return null;
+  if (segments.length === 0) return null;
+
+  // Never serve dotfiles (.env.local, ...), source folders or path tricks.
+  if (
+    segments.some(
+      (segment) =>
+        segment === "" ||
+        segment === "." ||
+        segment === ".." ||
+        segment.startsWith(".") ||
+        segment.includes("\0") ||
+        segment.includes("/") ||
+        segment.includes("\\") ||
+        BLOCKED_SEGMENTS.has(segment.toLowerCase()),
+    )
+  ) {
+    return null;
+  }
+
+  const fileName = segments[segments.length - 1].toLowerCase();
+  if (BLOCKED_FILES.has(fileName)) return null;
+
+  const extension = path.extname(fileName);
+  const contentType = CONTENT_TYPES[extension];
+  if (!contentType) return null;
 
   const target = resolveSitePath(slug, segments);
   if (!target) return null;
@@ -69,12 +104,8 @@ export async function readSiteFile(
     if (!stat.isFile()) return null;
 
     const content = await fs.readFile(target);
-    const extension = path.extname(target).toLowerCase();
 
-    return {
-      content,
-      contentType: CONTENT_TYPES[extension] ?? "application/octet-stream",
-    };
+    return { content, contentType };
   } catch {
     return null;
   }

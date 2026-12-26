@@ -137,6 +137,7 @@ export interface StoreDomain {
 
 export interface Store {
   id: number;
+  uuid: string;
   customer_id: number;
   website_request_id?: number | null;
   name: string;

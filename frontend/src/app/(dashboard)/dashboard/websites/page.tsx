@@ -1,11 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { ExternalLink, Globe } from "lucide-react";
 
 import { EmptyState } from "@/components/shared/empty-state";
 import { ErrorBlock, LoadingBlock } from "@/components/shared/loading-block";
+import { SiteLink } from "@/components/shared/site-link";
 import { Pagination } from "@/components/shared/pagination";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -73,14 +73,13 @@ export default function CustomerWebsitesPage() {
                       <Badge variant={storeStatusVariant[store.status]}>{store.status_label}</Badge>
                     </TableCell>
                     <TableCell>
-                      <Link
-                        href={`/site/${store.slug}`}
-                        target="_blank"
+                      <SiteLink
+                        slug={store.slug}
                         className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
                       >
                         مشاهده سایت
                         <ExternalLink className="size-3.5" aria-hidden="true" />
-                      </Link>
+                      </SiteLink>
                     </TableCell>
                   </TableRow>
                 ))}

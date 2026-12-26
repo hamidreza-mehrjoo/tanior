@@ -1,6 +1,9 @@
 import { type NextRequest, NextResponse } from "next/server";
 
 import { isValidSiteSlug, readSiteIndex } from "@/lib/custom-sites";
+import { fetchPublicSite } from "@/lib/site-data";
+import { renderSiteProject } from "@/lib/site-renderer";
+import { renderDefaultSite, renderSiteTemplate } from "@/lib/site-template";
 
 export const dynamic = "force-dynamic";
 
@@ -8,7 +11,9 @@ type RouteContext = { params: Promise<{ storeSlug: string }> };
 
 /**
  * The website URL /site/<slug> reads the site only from websites/<slug>/.
- * Every customer website lives in its own folder in the shared websites folder.
+ * - index.html: manual site, placeholders are filled with database values.
+ * - src/app/page.tsx: Next.js site rendered by the platform Next.js/React.
+ * - neither: default "under development" page when the store exists.
  */
 export async function GET(_request: NextRequest, { params }: RouteContext) {
   const { storeSlug } = await params;
@@ -18,19 +23,31 @@ export async function GET(_request: NextRequest, { params }: RouteContext) {
   }
 
   const html = await readSiteIndex(storeSlug);
+  const siteData = await fetchPublicSite(storeSlug);
 
-  if (html === null) {
+  if (html === null && siteData === null) {
     return new NextResponse("Not Found", {
       status: 404,
       headers: { "content-type": "text/plain; charset=utf-8" },
     });
   }
 
-  return new NextResponse(html, {
+  let rendered: string;
+
+  if (html !== null) {
+    rendered = renderSiteTemplate(html, siteData);
+  } else {
+    const projectHtml = await renderSiteProject(storeSlug, siteData!);
+    rendered = projectHtml ?? renderDefaultSite(siteData!);
+  }
+
+  return new NextResponse(rendered, {
     status: 200,
     headers: {
       "content-type": "text/html; charset=utf-8",
       "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "referrer-policy": "strict-origin-when-cross-origin",
     },
   });
 }

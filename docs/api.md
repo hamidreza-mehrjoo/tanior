@@ -11,6 +11,8 @@ Authentication uses Sanctum SPA cookie sessions plus CSRF (`/sanctum/csrf-cookie
 | GET | `/website-types`, `/request-types`, `/request-statuses`, `/project-statuses`, `/store-statuses` | Enum labels |
 | POST | `/auth/register`, `/auth/login` | Customer authentication (rate limited) |
 | POST | `/admin/auth/login` | Admin/staff authentication (rate limited) |
+| GET | `/sites/{store-slug}` | Public website information used by the platform renderer (name, activity, address, contacts) |
+| GET | `/sites/resolve-domain?domain=example.ir` | Maps a registered custom domain (`store_domains`) to the slug of its active store; 404 when unknown |
 | GET | `/shops/{store-slug}` | Public GoldShop storefront: active categories and active products |
 | GET | `/shops/{store-slug}/products/{product-slug}` | Public GoldShop product detail |
 

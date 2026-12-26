@@ -10,7 +10,8 @@ use App\Http\Requests\Api\V1\CustomerStoreRequest;
 use App\Http\Resources\StoreResource;
 use App\Models\Store;
 use App\Models\WebsiteRequest;
-use App\Services\CustomerSiteFolder;
+use App\Services\CustomerSiteProject;
+use App\Services\WebsiteRequestManager;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -65,7 +66,7 @@ class StoreController extends Controller
 
     /**
      * Create a website for the customer from their own website design request.
-     * Also creates websites/<slug>/ with the raw initial files.
+     * Also creates a separate Next.js project under websites/<slug>/.
      */
     public function storeFromRequest(CustomerStoreRequest $request, WebsiteRequest $websiteRequest): JsonResponse
     {
@@ -92,11 +93,56 @@ class StoreController extends Controller
         }
 
         $data = $request->validated();
+        $hasContacts = array_key_exists('contacts', $data);
+        $contacts = $data['contacts'] ?? [];
+        unset($data['contacts']);
+        $infoFields = array_intersect_key($data, array_flip(['business_name', 'business_activity', 'business_address', 'description']));
+        $data = array_diff_key($data, $infoFields);
 
-        $store = DB::transaction(function () use ($data, $websiteRequest, $request) {
+        $store = DB::transaction(function () use ($data, $websiteRequest, $request, $hasContacts, $contacts, $infoFields) {
             $domain = $data['primary_domain'] ?? null;
 
-            $websiteRequest->loadMissing('contacts');
+            if ($infoFields !== [] || $hasContacts) {
+                $before = [
+                    'business_name' => $websiteRequest->business_name,
+                    'business_activity' => $websiteRequest->business_activity,
+                    'business_address' => $websiteRequest->business_address,
+                    'description' => $websiteRequest->description,
+                ];
+
+                if ($infoFields !== []) {
+                    $websiteRequest->update($infoFields);
+                }
+
+                $fresh = $websiteRequest->fresh();
+                $changes = WebsiteRequestManager::diff($before, [
+                    'business_name' => $fresh->business_name,
+                    'business_activity' => $fresh->business_activity,
+                    'business_address' => $fresh->business_address,
+                    'description' => $fresh->description,
+                ]);
+
+                if ($hasContacts) {
+                    $oldContacts = $websiteRequest->contacts()
+                        ->get()
+                        ->map(fn ($contact) => ['title' => $contact->title, 'phone_number' => $contact->phone_number])
+                        ->all();
+                    WebsiteRequestManager::replaceContacts($websiteRequest, $contacts);
+                    $newContacts = $websiteRequest->contacts()
+                        ->get()
+                        ->map(fn ($contact) => ['title' => $contact->title, 'phone_number' => $contact->phone_number])
+                        ->all();
+                    if ($oldContacts !== $newContacts) {
+                        $changes['contacts'] = ['from' => $oldContacts, 'to' => $newContacts];
+                    }
+                }
+
+                if ($changes !== []) {
+                    WebsiteRequestManager::record($websiteRequest, $request->user()->id, 'customer_updated', $changes);
+                }
+            }
+
+            $websiteRequest->refresh()->load('contacts');
 
             $store = Store::query()->create([
                 'customer_id' => $request->user()->id,
@@ -131,7 +177,7 @@ class StoreController extends Controller
             return $store;
         });
 
-        CustomerSiteFolder::createFor($store);
+        CustomerSiteProject::createFor($store);
 
         return response()->json([
             'message' => 'وب‌سایت ساخته شد.',
