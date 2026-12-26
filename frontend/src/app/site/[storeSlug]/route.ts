@@ -2,7 +2,7 @@ import { type NextRequest, NextResponse } from "next/server";
 
 import { isValidSiteSlug, readSiteIndex } from "@/lib/custom-sites";
 import { fetchPublicSite } from "@/lib/site-data";
-import { renderSiteProject } from "@/lib/site-renderer";
+import { renderSitePage } from "@/lib/site-renderer";
 import { renderDefaultSite, renderSiteTemplate } from "@/lib/site-template";
 
 export const dynamic = "force-dynamic";
@@ -15,7 +15,7 @@ type RouteContext = { params: Promise<{ storeSlug: string }> };
  * - src/app/page.tsx: Next.js site rendered by the platform Next.js/React.
  * - neither: default "under development" page when the store exists.
  */
-export async function GET(_request: NextRequest, { params }: RouteContext) {
+export async function GET(request: NextRequest, { params }: RouteContext) {
   const { storeSlug } = await params;
 
   if (!isValidSiteSlug(storeSlug)) {
@@ -37,7 +37,10 @@ export async function GET(_request: NextRequest, { params }: RouteContext) {
   if (html !== null) {
     rendered = renderSiteTemplate(html, siteData);
   } else {
-    const projectHtml = await renderSiteProject(storeSlug, siteData!);
+    // On a customer domain the site is served from the domain root (""),
+    // on /site/<slug> links must keep the /site/<slug> prefix.
+    const basePath = request.headers.get("x-tanior-site-root") === "1" ? "" : `/site/${storeSlug}`;
+    const projectHtml = await renderSitePage(storeSlug, siteData!, [], { basePath });
     rendered = projectHtml ?? renderDefaultSite(siteData!);
   }
 

@@ -15,10 +15,19 @@ use Illuminate\Support\Facades\Storage;
 
 class GoldProductImageController
 {
+    private const MAX_IMAGES = 5;
+
     public function store(StoreGoldProductImageRequest $request, Store $store, GoldProduct $product): JsonResponse
     {
         Gate::authorize('gold-shop.access', $store);
         $this->ensureProductOwned($store, $product);
+
+        if ($product->images()->count() >= self::MAX_IMAGES) {
+            return response()->json([
+                'message' => 'حداکثر ۵ تصویر برای هر محصول مجاز است.',
+                'errors' => ['image' => ['حداکثر ۵ تصویر برای هر محصول مجاز است.']],
+            ], 422);
+        }
 
         $file = $request->file('image');
         $path = $file->store("gold-shop/{$store->id}/products/{$product->id}", 'public');

@@ -64,7 +64,11 @@ class GoldProductController
             'store_id' => $store->id,
             'sort_order' => $data['sort_order'] ?? 0,
             'is_active' => $data['is_active'] ?? true,
+            'workmanship_type' => GoldProduct::WORKMANSHIP_PERCENTAGE,
             'workmanship_value' => $data['workmanship_value'] ?? 0,
+            'tax_percent' => $data['tax_percent'] ?? 0,
+            'sale_profit' => $data['sale_profit'] ?? 0,
+            'accessories' => $data['accessories'] ?? 0,
         ]));
 
         return response()->json([

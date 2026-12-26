@@ -5,6 +5,10 @@ namespace App\Http\Controllers\Api\V1;
 use App\Enums\StoreStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Store;
+use App\Services\GoldPriceService;
+use App\Modules\GoldShop\Models\GoldCategory;
+use App\Modules\GoldShop\Models\GoldProduct;
+use App\Modules\GoldShop\Models\GoldShopSetting;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -18,13 +22,16 @@ class PublicSiteController extends Controller
      * Public information by website address (slug). Used by the platform
      * renderer and preview. Only public business fields are returned.
      */
-    public function show(Store $store): JsonResponse
+    public function show(Store $store, GoldPriceService $prices): JsonResponse
     {
         if ($store->status !== StoreStatus::Active) {
             abort(404);
         }
 
-        return response()->json(['data' => $this->payload($store)])
+        $data = $this->payload($store);
+        $data['gold_prices'] = $prices->latest();
+
+        return response()->json(['data' => $data])
             ->header('Cache-Control', 'no-store');
     }
 
@@ -95,6 +102,14 @@ class PublicSiteController extends Controller
             ));
         }
 
+        $rawImage = $configuration['store_image'] ?? null;
+        $storeImage = is_string($rawImage) && trim($rawImage) !== '' ? trim($rawImage) : null;
+        $rawMap = $configuration['map_url'] ?? null;
+        $mapUrl = is_string($rawMap) && trim($rawMap) !== '' ? trim($rawMap) : null;
+        $rawEmbed = $configuration['map_embed_url'] ?? null;
+        $mapEmbedUrl = is_string($rawEmbed) && trim($rawEmbed) !== '' ? trim($rawEmbed) : null;
+        $shop = $this->goldShopPayload($store);
+
         return [
             'store' => [
                 'name' => $store->name,
@@ -105,6 +120,119 @@ class PublicSiteController extends Controller
             'business_address' => $businessAddress,
             'description' => $description,
             'contacts' => $contacts,
+            'store_image' => $storeImage,
+            'map_url' => $mapUrl,
+            'map_embed_url' => $mapEmbedUrl,
+            'shop' => $shop['shop'],
+            'categories' => $shop['categories'],
+            'products' => $shop['products'],
         ];
+    }
+
+    /**
+     * Public GoldShop data for the customer website. Products and categories
+     * follow the same visibility rules as the public storefront, and only
+     * active products of an active GoldShop module are returned.
+     *
+     * @return array{shop: array<string, mixed>|null, categories: array<int, array<string, mixed>>, products: array<int, array<string, mixed>>}
+     */
+    private function goldShopPayload(Store $store): array
+    {
+        $assigned = $store->modules()
+            ->where('modules.slug', 'gold-shop')
+            ->where('modules.is_active', true)
+            ->wherePivot('is_active', true)
+            ->exists();
+
+        if (! $assigned) {
+            return ['shop' => null, 'categories' => [], 'products' => []];
+        }
+
+        $settings = GoldShopSetting::query()->firstOrCreate(
+            ['store_id' => $store->id],
+            GoldShopSetting::DEFAULTS,
+        );
+
+        $categories = GoldCategory::query()
+            ->forStore($store->id)
+            ->where('is_active', true)
+            ->withCount(['products' => fn ($query) => $query->where('is_active', true)])
+            ->orderBy('sort_order')
+            ->orderBy('name')
+            ->get();
+
+        $products = GoldProduct::query()
+            ->forStore($store->id)
+            ->where('is_active', true)
+            ->with(['category', 'images'])
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get();
+
+        return [
+            'shop' => [
+                'display_name' => $settings->shop_display_name,
+                'currency' => $settings->currency,
+                'default_purity' => $settings->default_purity,
+                'show_product_weight' => (bool) $settings->show_product_weight,
+                'show_workmanship' => (bool) $settings->show_workmanship,
+                'show_product_code' => (bool) $settings->show_product_code,
+            ],
+            'categories' => $categories->map(fn (GoldCategory $category) => [
+                'id' => $category->id,
+                'parent_id' => $category->parent_id,
+                'name' => $category->name,
+                'slug' => $category->slug,
+                'description' => $category->description,
+                'products_count' => (int) $category->products_count,
+            ])->all(),
+            'products' => $products
+                ->map(fn (GoldProduct $product) => $this->goldProductData($product, $settings))
+                ->all(),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function goldProductData(GoldProduct $product, GoldShopSetting $settings): array
+    {
+        $category = $product->category && $product->category->is_active ? $product->category : null;
+
+        $data = [
+            'id' => $product->id,
+            'category_id' => $product->category_id,
+            'category' => $category ? [
+                'id' => $category->id,
+                'name' => $category->name,
+                'slug' => $category->slug,
+            ] : null,
+            'name' => $product->name,
+            'slug' => $product->slug,
+            'description' => $product->description,
+            'purity' => $product->purity,
+            'stone_description' => $product->stone_description,
+            'images' => $product->images->map(fn ($image) => [
+                'id' => $image->id,
+                'url' => $image->image_path ? url('/storage/'.ltrim($image->image_path, '/')) : null,
+                'alt_text' => $image->alt_text,
+                'is_primary' => (bool) $image->is_primary,
+            ])->all(),
+        ];
+
+        if ($settings->show_product_code && $product->product_code !== null) {
+            $data['product_code'] = $product->product_code;
+        }
+
+        if ($settings->show_product_weight) {
+            $data['weight'] = $product->weight;
+        }
+
+        if ($settings->show_workmanship) {
+            $data['workmanship_type'] = $product->workmanship_type;
+            $data['workmanship_value'] = $product->workmanship_value;
+        }
+
+        return $data;
     }
 }

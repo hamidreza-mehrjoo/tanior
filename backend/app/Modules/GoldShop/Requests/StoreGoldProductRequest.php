@@ -26,6 +26,11 @@ class StoreGoldProductRequest extends FormRequest
             $code = trim($this->product_code);
             $this->merge(['product_code' => $code === '' ? null : $code]);
         }
+
+        // Workmanship is always percentage in the gold shop module.
+        if (! $this->has('workmanship_type') || $this->input('workmanship_type') === null) {
+            $this->merge(['workmanship_type' => GoldProduct::WORKMANSHIP_PERCENTAGE]);
+        }
     }
 
     /**
@@ -54,8 +59,11 @@ class StoreGoldProductRequest extends FormRequest
             ],
             'weight' => ['required', 'numeric', 'gt:0', 'decimal:0,3', 'max:999999999'],
             'purity' => ['required', 'integer', 'min:1', 'max:999'],
-            'workmanship_type' => ['required', Rule::in(GoldProduct::WORKMANSHIP_TYPES)],
-            'workmanship_value' => ['required', 'numeric', 'min:0', 'decimal:0,3', 'max:99999999999'],
+            'workmanship_type' => ['sometimes', 'required', Rule::in([GoldProduct::WORKMANSHIP_PERCENTAGE])],
+            'workmanship_value' => ['required', 'numeric', 'min:0', 'max:100', 'decimal:0,3'],
+            'tax_percent' => ['nullable', 'numeric', 'min:0', 'max:100', 'decimal:0,2'],
+            'sale_profit' => ['nullable', 'numeric', 'min:0', 'decimal:0,2', 'max:999999999999'],
+            'accessories' => ['nullable', 'numeric', 'min:0', 'decimal:0,2', 'max:999999999999'],
             'stone_description' => ['nullable', 'string', 'max:3000'],
             'is_active' => ['nullable', 'boolean'],
             'sort_order' => ['nullable', 'integer', 'min:0', 'max:100000'],
@@ -70,8 +78,7 @@ class StoreGoldProductRequest extends FormRequest
                     return;
                 }
 
-                if ($this->input('workmanship_type') === GoldProduct::WORKMANSHIP_PERCENTAGE
-                    && (float) $this->input('workmanship_value') > 100) {
+                if ((float) $this->input('workmanship_value') > 100) {
                     $validator->errors()->add('workmanship_value', 'اجرت درصدی نمی‌تواند بیشتر از ۱۰۰ درصد باشد.');
                 }
             },
@@ -93,8 +100,13 @@ class StoreGoldProductRequest extends FormRequest
             'weight.decimal' => 'وزن حداکثر می‌تواند ۳ رقم اعشار داشته باشد.',
             'purity.min' => 'عیار باید بین ۱ تا ۹۹۹ باشد.',
             'purity.max' => 'عیار باید بین ۱ تا ۹۹۹ باشد.',
-            'workmanship_type.in' => 'نوع اجرت معتبر نیست.',
+            'workmanship_type.in' => 'نوع اجرت همیشه درصدی است.',
             'workmanship_value.decimal' => 'مقدار اجرت حداکثر می‌تواند ۳ رقم اعشار داشته باشد.',
+            'workmanship_value.max' => 'اجرت درصدی نمی‌تواند بیشتر از ۱۰۰ درصد باشد.',
+            'tax_percent.max' => 'مالیات نمی‌تواند بیشتر از ۱۰۰ درصد باشد.',
+            'tax_percent.decimal' => 'مالیات حداکثر می‌تواند ۲ رقم اعشار داشته باشد.',
+            'sale_profit.decimal' => 'سود فروش حداکثر می‌تواند ۲ رقم اعشار داشته باشد.',
+            'accessories.decimal' => 'متعلقات حداکثر می‌تواند ۲ رقم اعشار داشته باشد.',
         ];
     }
 }

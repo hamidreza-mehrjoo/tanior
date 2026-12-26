@@ -381,12 +381,19 @@ class GoldShopTest extends TestCase
                 'category_id' => $child['id'],
                 'weight' => '4.125',
                 'purity' => 916,
-                'workmanship_type' => 'per_gram',
-                'workmanship_value' => '125000.750',
+                'workmanship_type' => 'percentage',
+                'workmanship_value' => '12.500',
+                'tax_percent' => '9.00',
+                'sale_profit' => '50000',
+                'accessories' => '15000',
             ]))
             ->assertCreated()
             ->assertJsonPath('data.weight', '4.125')
-            ->assertJsonPath('data.workmanship_value', '125000.750')
+            ->assertJsonPath('data.workmanship_type', 'percentage')
+            ->assertJsonPath('data.workmanship_value', '12.500')
+            ->assertJsonPath('data.tax_percent', '9.00')
+            ->assertJsonPath('data.sale_profit', '50000.00')
+            ->assertJsonPath('data.accessories', '15000.00')
             ->assertJsonPath('data.purity', 916)
             ->json('data');
 

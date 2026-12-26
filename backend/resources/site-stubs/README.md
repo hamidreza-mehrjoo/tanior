@@ -12,14 +12,13 @@ tsconfig.json        تنظیمات TypeScript؛ نوع‌های React را از
 src/
   site.d.ts          تعریف نوع برای *.css و @/lib/site
   app/page.tsx       صفحه اصلی سایت (کامپوننت سرور React)
-  app/globals.css    استایل سایت
   components/...     کامپوننت‌های دلخواه سایت (در صورت نیاز بسازید)
 ```
 
 ## توسعه
 
 - صفحه اصلی را در `src/app/page.tsx` ویرایش کنید. JSX، TypeScript و `async` پشتیبانی می‌شود.
-- استایل‌ها را در `src/app/globals.css` بنویسید.
+- استایل‌ها را با کلاس‌های Tailwind در `src/app/page.tsx` بنویسید.
 - می‌توانید کامپوننت بسازید و با مسیر نسبی (`./Header`) یا `@/components/Header` import کنید.
 - فقط این ماژول‌ها در دسترس‌اند: `react` و `@/lib/site`.
 

@@ -60,8 +60,11 @@ class UpdateGoldProductRequest extends FormRequest
             ],
             'weight' => ['sometimes', 'required', 'numeric', 'gt:0', 'decimal:0,3', 'max:999999999'],
             'purity' => ['sometimes', 'required', 'integer', 'min:1', 'max:999'],
-            'workmanship_type' => ['sometimes', 'required', Rule::in(GoldProduct::WORKMANSHIP_TYPES)],
-            'workmanship_value' => ['sometimes', 'required', 'numeric', 'min:0', 'decimal:0,3', 'max:99999999999'],
+            'workmanship_type' => ['sometimes', 'required', Rule::in([GoldProduct::WORKMANSHIP_PERCENTAGE])],
+            'workmanship_value' => ['sometimes', 'required', 'numeric', 'min:0', 'max:100', 'decimal:0,3'],
+            'tax_percent' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:100', 'decimal:0,2'],
+            'sale_profit' => ['sometimes', 'nullable', 'numeric', 'min:0', 'decimal:0,2', 'max:999999999999'],
+            'accessories' => ['sometimes', 'nullable', 'numeric', 'min:0', 'decimal:0,2', 'max:999999999999'],
             'stone_description' => ['sometimes', 'nullable', 'string', 'max:3000'],
             'is_active' => ['sometimes', 'boolean'],
             'sort_order' => ['sometimes', 'integer', 'min:0', 'max:100000'],
@@ -81,10 +84,9 @@ class UpdateGoldProductRequest extends FormRequest
                     return;
                 }
 
-                $type = $this->input('workmanship_type', $product->workmanship_type);
                 $value = $this->input('workmanship_value', $product->workmanship_value);
 
-                if ($type === GoldProduct::WORKMANSHIP_PERCENTAGE && (float) $value > 100) {
+                if ((float) $value > 100) {
                     $validator->errors()->add('workmanship_value', 'اجرت درصدی نمی‌تواند بیشتر از ۱۰۰ درصد باشد.');
                 }
             },
@@ -106,8 +108,13 @@ class UpdateGoldProductRequest extends FormRequest
             'weight.decimal' => 'وزن حداکثر می‌تواند ۳ رقم اعشار داشته باشد.',
             'purity.min' => 'عیار باید بین ۱ تا ۹۹۹ باشد.',
             'purity.max' => 'عیار باید بین ۱ تا ۹۹۹ باشد.',
-            'workmanship_type.in' => 'نوع اجرت معتبر نیست.',
+            'workmanship_type.in' => 'نوع اجرت همیشه درصدی است.',
             'workmanship_value.decimal' => 'مقدار اجرت حداکثر می‌تواند ۳ رقم اعشار داشته باشد.',
+            'workmanship_value.max' => 'اجرت درصدی نمی‌تواند بیشتر از ۱۰۰ درصد باشد.',
+            'tax_percent.max' => 'مالیات نمی‌تواند بیشتر از ۱۰۰ درصد باشد.',
+            'tax_percent.decimal' => 'مالیات حداکثر می‌تواند ۲ رقم اعشار داشته باشد.',
+            'sale_profit.decimal' => 'سود فروش حداکثر می‌تواند ۲ رقم اعشار داشته باشد.',
+            'accessories.decimal' => 'متعلقات حداکثر می‌تواند ۲ رقم اعشار داشته باشد.',
         ];
     }
 }

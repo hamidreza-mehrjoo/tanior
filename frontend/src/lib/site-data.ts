@@ -1,3 +1,5 @@
+import type { StorefrontCategory, StorefrontProduct, StorefrontShop } from "./types";
+
 export type PublicSiteContact = {
   title: string;
   phone_number: string;
@@ -10,6 +12,18 @@ export type PublicSiteData = {
   business_address: string | null;
   description: string | null;
   contacts: PublicSiteContact[];
+  store_image?: string | null;
+  map_url?: string | null;
+  map_embed_url?: string | null;
+  shop?: StorefrontShop | null;
+  categories?: StorefrontCategory[];
+  products?: StorefrontProduct[];
+  gold_prices?: {
+    gold_24: number;
+    gold_18: number;
+    coin: number | null;
+    updated_at: string | null;
+  } | null;
 };
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api/v1";

@@ -25,7 +25,7 @@ import {
 import { useApiData, useDebouncedValue } from "@/hooks/use-api-data";
 import { ApiError, api } from "@/lib/api";
 import { formatNumber, toPersianDigits } from "@/lib/format";
-import { goldWorkmanshipLabels, goldWorkmanshipOptions } from "@/lib/site";
+import { goldWorkmanshipLabels } from "@/lib/site";
 import type { GoldCategory, GoldProduct, Paginated } from "@/lib/types";
 
 export default function GoldShopProductsPage() {
@@ -56,7 +56,6 @@ function ProductsManager({ storeId }: { storeId: string }) {
   const [search, setSearch] = useState("");
   const [categoryId, setCategoryId] = useState("");
   const [active, setActive] = useState("");
-  const [workmanshipType, setWorkmanshipType] = useState("");
   const [busyDelete, setBusyDelete] = useState<number | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
@@ -66,7 +65,6 @@ function ProductsManager({ storeId }: { storeId: string }) {
   if (debouncedSearch.trim()) query.set("search", debouncedSearch.trim());
   if (categoryId) query.set("category_id", categoryId);
   if (active !== "") query.set("is_active", active);
-  if (workmanshipType) query.set("workmanship_type", workmanshipType);
 
   const { data, loading, error, reload } = useApiData<Paginated<GoldProduct>>(
     `/stores/${storeId}/gold-shop/products?${query.toString()}`,
@@ -117,7 +115,7 @@ function ProductsManager({ storeId }: { storeId: string }) {
         </Alert>
       ) : null}
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <Input
           value={search}
           onChange={(event) => {
@@ -139,21 +137,6 @@ function ProductsManager({ storeId }: { storeId: string }) {
           {categories.map((category) => (
             <option key={category.id} value={category.id}>
               {category.name}
-            </option>
-          ))}
-        </NativeSelect>
-        <NativeSelect
-          value={workmanshipType}
-          onChange={(event) => {
-            setWorkmanshipType(event.target.value);
-            setPage(1);
-          }}
-          aria-label="فیلتر نوع اجرت"
-        >
-          <option value="">همه انواع اجرت</option>
-          {goldWorkmanshipOptions.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
             </option>
           ))}
         </NativeSelect>

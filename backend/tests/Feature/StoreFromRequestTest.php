@@ -31,8 +31,30 @@ class StoreFromRequestTest extends TestCase
         parent::tearDown();
     }
 
-    public function test_the_owner_can_create_a_website_from_their_request_and_its_nextjs_source(): void
+    public function test_a_customer_cannot_create_a_website_from_their_request(): void
     {
+        $owner = User::factory()->create();
+        $websiteRequest = WebsiteRequest::factory()->create([
+            'user_id' => $owner->id,
+            'business_name' => 'گالری طلای افتخاری',
+        ]);
+
+        $this->actingAs($owner)->postJson(
+            '/api/v1/website-requests/'.$websiteRequest->id.'/store',
+            [
+                'name' => 'گالری طلای افتخاری',
+                'slug' => 'eftekhari-gold',
+                'primary_domain' => 'eftekhari-gold.ir',
+            ],
+        )->assertForbidden();
+
+        $this->assertDatabaseCount('stores', 0);
+        $this->assertDirectoryDoesNotExist($this->websitesPath.DIRECTORY_SEPARATOR.'eftekhari-gold');
+    }
+
+    public function test_a_staff_member_can_create_a_website_from_a_request_and_its_nextjs_source(): void
+    {
+        $admin = User::factory()->admin()->create();
         $owner = User::factory()->create();
         $websiteRequest = WebsiteRequest::factory()->create([
             'user_id' => $owner->id,
@@ -42,8 +64,8 @@ class StoreFromRequestTest extends TestCase
             'description' => 'سایت معرفی فروشگاه',
         ]);
 
-        $response = $this->actingAs($owner)->postJson(
-            '/api/v1/website-requests/'.$websiteRequest->id.'/store',
+        $response = $this->actingAs($admin)->postJson(
+            '/api/v1/admin/website-requests/'.$websiteRequest->id.'/store',
             [
                 'name' => 'گالری طلای افتخاری',
                 'slug' => 'eftekhari-gold',
@@ -106,6 +128,7 @@ class StoreFromRequestTest extends TestCase
 
     public function test_creating_a_website_keeps_existing_site_files(): void
     {
+        $admin = User::factory()->admin()->create();
         $owner = User::factory()->create();
         $websiteRequest = WebsiteRequest::factory()->create(['user_id' => $owner->id]);
 
@@ -115,8 +138,8 @@ class StoreFromRequestTest extends TestCase
         File::put($customPage, 'export default function Custom() { return null; }');
         File::put($directory.DIRECTORY_SEPARATOR.'index.html', '<html><body>سایت دستی</body></html>');
 
-        $this->actingAs($owner)->postJson(
-            '/api/v1/website-requests/'.$websiteRequest->id.'/store',
+        $this->actingAs($admin)->postJson(
+            '/api/v1/admin/website-requests/'.$websiteRequest->id.'/store',
             [
                 'name' => 'سایت دستی',
                 'slug' => 'custom-built-site',
@@ -223,18 +246,19 @@ class StoreFromRequestTest extends TestCase
 
     public function test_a_request_cannot_create_a_second_website(): void
     {
+        $admin = User::factory()->admin()->create();
         $owner = User::factory()->create();
         $websiteRequest = WebsiteRequest::factory()->create(['user_id' => $owner->id]);
 
-        $this->actingAs($owner)
-            ->postJson('/api/v1/website-requests/'.$websiteRequest->id.'/store', [
+        $this->actingAs($admin)
+            ->postJson('/api/v1/admin/website-requests/'.$websiteRequest->id.'/store', [
                 'name' => 'سایت اول',
                 'slug' => 'first-site',
             ])
             ->assertCreated();
 
-        $this->actingAs($owner)
-            ->postJson('/api/v1/website-requests/'.$websiteRequest->id.'/store', [
+        $this->actingAs($admin)
+            ->postJson('/api/v1/admin/website-requests/'.$websiteRequest->id.'/store', [
                 'name' => 'سایت دوم',
                 'slug' => 'second-site',
             ])
@@ -246,6 +270,7 @@ class StoreFromRequestTest extends TestCase
 
     public function test_creating_a_website_can_update_customer_information_and_contacts(): void
     {
+        $admin = User::factory()->admin()->create();
         $owner = User::factory()->create();
         $websiteRequest = WebsiteRequest::factory()->create([
             'user_id' => $owner->id,
@@ -255,8 +280,8 @@ class StoreFromRequestTest extends TestCase
             'description' => 'توضیح قدیمی',
         ]);
 
-        $this->actingAs($owner)->postJson(
-            '/api/v1/website-requests/'.$websiteRequest->id.'/store',
+        $this->actingAs($admin)->postJson(
+            '/api/v1/admin/website-requests/'.$websiteRequest->id.'/store',
             [
                 'name' => 'گالری طلای افتخاری',
                 'slug' => 'edited-customer-info',
@@ -338,6 +363,7 @@ class StoreFromRequestTest extends TestCase
 
     public function test_the_public_site_endpoint_reads_the_latest_database_information(): void
     {
+        $admin = User::factory()->admin()->create();
         $owner = User::factory()->create();
         $websiteRequest = WebsiteRequest::factory()->create([
             'user_id' => $owner->id,
@@ -352,8 +378,8 @@ class StoreFromRequestTest extends TestCase
             'sort_order' => 0,
         ]);
 
-        $this->actingAs($owner)->postJson(
-            '/api/v1/website-requests/'.$websiteRequest->id.'/store',
+        $this->actingAs($admin)->postJson(
+            '/api/v1/admin/website-requests/'.$websiteRequest->id.'/store',
             [
                 'name' => 'سایت داینامیک',
                 'slug' => 'dynamic-site',
@@ -391,11 +417,12 @@ class StoreFromRequestTest extends TestCase
 
     public function test_a_registered_custom_domain_resolves_to_its_active_store_slug(): void
     {
+        $admin = User::factory()->admin()->create();
         $owner = User::factory()->create();
         $websiteRequest = WebsiteRequest::factory()->create(['user_id' => $owner->id]);
 
-        $this->actingAs($owner)->postJson(
-            '/api/v1/website-requests/'.$websiteRequest->id.'/store',
+        $this->actingAs($admin)->postJson(
+            '/api/v1/admin/website-requests/'.$websiteRequest->id.'/store',
             [
                 'name' => 'سایت دامنه اختصاصی',
                 'slug' => 'custom-domain-site',

@@ -70,6 +70,11 @@ class StoreController extends Controller
      */
     public function storeFromRequest(CustomerStoreRequest $request, WebsiteRequest $websiteRequest): JsonResponse
     {
+        // Customers cannot create websites themselves; only staff do it from the admin panel.
+        if (! $request->user()->isStaff()) {
+            abort(403, 'ساخت وب‌سایت فقط توسط تیم تانیور انجام می‌شود.');
+        }
+
         if ($websiteRequest->user_id !== $request->user()->id) {
             abort(403, 'این درخواست متعلق به شما نیست.');
         }

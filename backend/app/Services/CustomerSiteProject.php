@@ -22,7 +22,6 @@ class CustomerSiteProject
         'tsconfig.json',
         'src/site.d.ts',
         'src/app/page.tsx',
-        'src/app/globals.css',
     ];
 
     public static function createFor(Store $store): ?string

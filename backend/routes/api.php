@@ -17,6 +17,7 @@ use App\Http\Controllers\Api\V1\Admin\StoreController as AdminStoreController;
 use App\Http\Controllers\Api\V1\Admin\WebsiteRequestController as AdminWebsiteRequestController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\DashboardController;
+use App\Http\Controllers\Api\V1\GoldPriceController;
 use App\Http\Controllers\Api\V1\InvoiceController;
 use App\Http\Controllers\Api\V1\ProfileController;
 use App\Http\Controllers\Api\V1\PublicSiteController;
@@ -63,6 +64,9 @@ Route::prefix('v1')->group(function () {
     // Public customer website information for the platform renderer
     Route::get('/sites/{store:slug}', [PublicSiteController::class, 'show'])
         ->where(['store' => '[a-z0-9]+(?:-[a-z0-9]+)*'])
+        ->middleware('throttle:120,1');
+
+    Route::get('/gold-prices', [GoldPriceController::class, '__invoke'])
         ->middleware('throttle:120,1');
 
     // Public GoldShop storefront (active Store + active GoldShop assignment only)

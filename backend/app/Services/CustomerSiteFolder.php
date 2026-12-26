@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
 
 /**
- * Creates the raw website folder: websites/<slug>/ with index.html and style.css.
+ * Creates the raw website folder: websites/<slug>/ with an index.html page.
  * The folder name is the Store slug and every site is served from that folder.
  * Existing files are never overwritten so manual work stays safe.
  */
@@ -23,17 +23,12 @@ class CustomerSiteFolder
 
         $directory = self::root().DIRECTORY_SEPARATOR.$slug;
         $index = $directory.DIRECTORY_SEPARATOR.'index.html';
-        $stylesheet = $directory.DIRECTORY_SEPARATOR.'style.css';
 
         try {
             File::ensureDirectoryExists($directory, 0755);
 
             if (! File::exists($index)) {
                 File::put($index, self::renderHtml($store));
-            }
-
-            if (! File::exists($stylesheet)) {
-                File::put($stylesheet, self::stylesheet());
             }
 
             return $index;
@@ -73,47 +68,25 @@ class CustomerSiteFolder
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{{business_name}}</title>
   <link rel="stylesheet" href="/site-assets/vazirmatn.css">
-  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
 </head>
-<body>
-  <header>{{business_name}}</header>
-  <main>
-    <section class="hero">
-      <h1>سایت در حال توسعه می باشد</h1>
-      <p>وب‌سایت «{{business_name}}» به‌زودی آماده می‌شود. لطفاً بعداً دوباره سر بزنید.</p>
+<body class="flex min-h-screen flex-col bg-[#fbf8f2] font-[var(--font-vazirmatn)] text-[#1c1917]">
+  <header class="border-b border-[#e9dfcc] px-5 py-4 text-center font-bold">{{business_name}}</header>
+  <main class="mx-auto w-full max-w-[760px] flex-1 px-5 py-12">
+    <section class="rounded-3xl border border-[#eadfc9] bg-gradient-to-br from-[#fffaf0] to-[#f2e6cf] px-6 py-12 text-center">
+      <h1 class="mb-3 text-[26px] font-bold">سایت در حال توسعه می باشد</h1>
+      <p class="text-sm leading-8 text-[#57534e]">وب‌سایت «{{business_name}}» به‌زودی آماده می‌شود. لطفاً بعداً دوباره سر بزنید.</p>
     </section>
-    <section class="details">
-      <div class="card"><span class="label">زمینه فعالیت</span><strong>{{business_activity}}</strong></div>
-      <div class="card"><span class="label">آدرس</span><strong>{{business_address}}</strong></div>
-      <div class="card"><span class="label">شماره‌های تماس</span><div class="contacts">{{contacts}}</div></div>
-      <div class="card wide"><span class="label">توضیحات</span><p>{{description}}</p></div>
+    <section class="mt-6 grid gap-3 sm:grid-cols-2">
+      <div class="rounded-2xl border border-[#eadfc9] bg-white p-4"><span class="mb-1.5 block text-xs text-[#8a7a5c]">زمینه فعالیت</span><strong class="text-sm leading-7">{{business_activity}}</strong></div>
+      <div class="rounded-2xl border border-[#eadfc9] bg-white p-4"><span class="mb-1.5 block text-xs text-[#8a7a5c]">آدرس</span><strong class="text-sm leading-7">{{business_address}}</strong></div>
+      <div class="rounded-2xl border border-[#eadfc9] bg-white p-4 sm:col-span-2"><span class="mb-1.5 block text-xs text-[#8a7a5c]">شماره‌های تماس</span><div class="space-y-1 text-sm leading-7">{{contacts}}</div></div>
     </section>
   </main>
-  <footer>© {{business_name}}</footer>
+  <footer class="border-t border-[#e9dfcc] bg-[#fffdf9] px-5 py-5 text-center text-xs text-[#78716c]">© {{business_name}}</footer>
 </body>
 </html>
 HTML;
-    }
-
-    public static function stylesheet(): string
-    {
-        return <<<'CSS'
-* { box-sizing: border-box; }
-body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; background: #fbf8f2; color: #1c1917; font-family: var(--font-vazirmatn, "Vazirmatn", Tahoma, "Segoe UI", sans-serif); }
-header { border-bottom: 1px solid #e9dfcc; padding: 16px 20px; text-align: center; font-weight: bold; }
-main { width: 100%; max-width: 760px; margin: 0 auto; padding: 48px 20px; flex: 1; }
-.hero { border: 1px solid #eadfc9; border-radius: 24px; padding: 48px 24px; text-align: center; background: linear-gradient(200deg, #fffaf0, #f2e6cf); }
-.hero h1 { margin: 0 0 12px; font-size: 26px; }
-.hero p { margin: 0; color: #57534e; line-height: 2; font-size: 14px; }
-.details { display: grid; gap: 12px; grid-template-columns: 1fr; margin-top: 24px; }
-.card { background: #fff; border: 1px solid #eadfc9; border-radius: 16px; padding: 16px; }
-.card.wide { grid-column: 1 / -1; }
-.label { display: block; margin-bottom: 6px; color: #8a7a5c; font-size: 12px; }
-.card p { margin: 0; line-height: 1.9; font-size: 14px; }
-.contacts p + p { margin-top: 4px; }
-footer { border-top: 1px solid #e9dfcc; background: #fffdf9; padding: 20px; text-align: center; color: #78716c; font-size: 12px; }
-@media (min-width: 640px) { .details { grid-template-columns: 1fr 1fr; } }
-CSS;
     }
 
     private static function text(mixed $value): string

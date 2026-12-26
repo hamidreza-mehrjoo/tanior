@@ -9,7 +9,6 @@ import {
   CalendarDays,
   CircleAlert,
   FileText,
-  Globe,
   Loader2,
   MapPin,
   Pencil,
@@ -96,14 +95,6 @@ export default function RequestDetailPage() {
           </div>
           {request ? (
             <div className="flex flex-wrap gap-2">
-              {request.type === "website_design" && !stopped ? (
-                <Button asChild size="sm">
-                  <Link href={`/dashboard/requests/${request.id}/website`}>
-                    <Globe className="size-4" aria-hidden="true" />
-                    ساخت وب سایت
-                  </Link>
-                </Button>
-              ) : null}
               {request.can_edit ? (
                 <Button asChild variant="outline" size="sm">
                   <Link href={`/dashboard/requests/${request.id}/edit`}>

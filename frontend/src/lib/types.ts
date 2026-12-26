@@ -228,6 +228,9 @@ export interface GoldProduct {
   purity: number;
   workmanship_type: GoldWorkmanshipType;
   workmanship_value: string;
+  tax_percent: string;
+  sale_profit: string;
+  accessories: string;
   stone_description: string | null;
   is_active: boolean;
   sort_order: number;
@@ -300,6 +303,12 @@ export interface StorefrontImage {
   url: string | null;
   alt_text: string | null;
   is_primary: boolean;
+}
+
+export interface GoldPrices {
+  gold_24: number;
+  gold_18: number;
+  updated_at: string | null;
 }
 
 export interface StorefrontProduct {
