@@ -2,14 +2,10 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { ChevronLeft, Gem, Search } from "lucide-react";
+import { Gem, Search } from "lucide-react";
 
 import { toPersianDigits } from "@/lib/format";
-import {
-  formatPurity,
-  formatWeight,
-  formatWorkmanship,
-} from "@/lib/storefront-format";
+import { formatGoldPrice } from "@/lib/storefront-format";
 import type {
   StorefrontCategory,
   StorefrontProduct,
@@ -17,18 +13,8 @@ import type {
 } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-function SpecChip({ label, value }: { label: string; value: string }) {
-  return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-[#f7f1e4] px-2.5 py-1 text-[#6b5a3a]">
-      <span className="text-[#a8977a]">{label}:</span>
-      <span className="font-medium">{value}</span>
-    </span>
-  );
-}
-
 export function StorefrontCatalog({
   storeSlug,
-  shop,
   categories,
   products,
 }: {
@@ -179,45 +165,42 @@ export function StorefrontCatalog({
                       {product.category.name}
                     </span>
                   ) : null}
+                  {product.is_available === false ? (
+                    <span className="absolute top-3 left-3 rounded-full border border-red-200 bg-red-50 px-3 py-1 text-[0.68rem] font-bold text-red-600 shadow-sm">
+                      ناموجود
+                    </span>
+                  ) : (
+                    <span className="absolute top-3 left-3 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-[0.68rem] font-bold text-emerald-700 shadow-sm">
+                      موجود
+                    </span>
+                  )}
                 </div>
 
                 <div className="flex flex-1 flex-col p-5">
                   <h3 className="text-base font-bold text-[#1c1917] transition-colors group-hover:text-[#a67c1c]">
                     {product.name}
                   </h3>
+                  {product.product_code ? (
+                    <p className="mt-2 text-xs text-[#78716c]">
+                      کد کالا:{" "}
+                      <span dir="ltr" className="font-medium text-[#57534e]">
+                        {product.product_code}
+                      </span>
+                    </p>
+                  ) : null}
                   {product.description ? (
                     <p className="mt-2 line-clamp-2 text-xs leading-6 text-[#78716c]">
                       {product.description}
                     </p>
                   ) : null}
 
-                  <div className="mt-4 flex flex-wrap gap-1.5 text-[0.68rem]">
-                    <SpecChip label="عیار" value={formatPurity(product.purity)} />
-                    {product.weight ? (
-                      <SpecChip label="وزن" value={formatWeight(product.weight)} />
-                    ) : null}
-                    {product.workmanship_type && product.workmanship_value ? (
-                      <SpecChip
-                        label="اجرت"
-                        value={formatWorkmanship(
-                          product.workmanship_type,
-                          product.workmanship_value,
-                          shop.currency,
-                        )}
-                      />
-                    ) : null}
-                    {product.product_code ? (
-                      <SpecChip label="کد" value={toPersianDigits(product.product_code)} />
-                    ) : null}
-                  </div>
-
-                  <span className="mt-5 inline-flex items-center gap-1 text-xs font-medium text-[#a67c1c]">
-                    مشاهده جزئیات
-                    <ChevronLeft
-                      className="size-3.5 transition-transform group-hover:-translate-x-0.5"
-                      aria-hidden="true"
-                    />
-                  </span>
+                  {product.is_available === false ? (
+                    <p className="mt-4 text-sm font-bold text-[#b91c1c]">به‌زودی موجود می‌شود</p>
+                  ) : typeof product.final_price === "number" && product.final_price > 0 ? (
+                    <p className="mt-4 text-sm font-bold text-[#8a6417]">
+                      {formatGoldPrice(product.final_price)}
+                    </p>
+                  ) : null}
                 </div>
               </Link>
             );

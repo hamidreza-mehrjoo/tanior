@@ -58,7 +58,7 @@ class StoreGoldProductRequest extends FormRequest
                 Rule::unique('gold_products', 'product_code')->where(fn ($query) => $query->where('store_id', $storeId)->whereNull('deleted_at')),
             ],
             'weight' => ['required', 'numeric', 'gt:0', 'decimal:0,3', 'max:999999999'],
-            'purity' => ['required', 'integer', 'min:1', 'max:999'],
+            'purity' => ['required', 'integer', Rule::in([750, 999])],
             'workmanship_type' => ['sometimes', 'required', Rule::in([GoldProduct::WORKMANSHIP_PERCENTAGE])],
             'workmanship_value' => ['required', 'numeric', 'min:0', 'max:100', 'decimal:0,3'],
             'tax_percent' => ['nullable', 'numeric', 'min:0', 'max:100', 'decimal:0,2'],
@@ -66,6 +66,7 @@ class StoreGoldProductRequest extends FormRequest
             'accessories' => ['nullable', 'numeric', 'min:0', 'decimal:0,2', 'max:999999999999'],
             'stone_description' => ['nullable', 'string', 'max:3000'],
             'is_active' => ['nullable', 'boolean'],
+            'is_available' => ['nullable', 'boolean'],
             'sort_order' => ['nullable', 'integer', 'min:0', 'max:100000'],
         ];
     }
@@ -98,8 +99,8 @@ class StoreGoldProductRequest extends FormRequest
             'product_code.unique' => 'این کد محصول در همین وب‌سایت قبلاً ثبت شده است.',
             'category_id.exists' => 'دسته‌بندی انتخاب‌شده باید متعلق به همین وب‌سایت باشد.',
             'weight.decimal' => 'وزن حداکثر می‌تواند ۳ رقم اعشار داشته باشد.',
-            'purity.min' => 'عیار باید بین ۱ تا ۹۹۹ باشد.',
-            'purity.max' => 'عیار باید بین ۱ تا ۹۹۹ باشد.',
+            'purity.in' => 'عیار فقط می‌تواند ۱۸ (۷۵۰) یا ۲۴ (۹۹۹) باشد.',
+            'purity.integer' => 'عیار فقط می‌تواند ۱۸ (۷۵۰) یا ۲۴ (۹۹۹) باشد.',
             'workmanship_type.in' => 'نوع اجرت همیشه درصدی است.',
             'workmanship_value.decimal' => 'مقدار اجرت حداکثر می‌تواند ۳ رقم اعشار داشته باشد.',
             'workmanship_value.max' => 'اجرت درصدی نمی‌تواند بیشتر از ۱۰۰ درصد باشد.',

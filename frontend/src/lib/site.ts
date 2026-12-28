@@ -218,9 +218,7 @@ export const storeStatusOptions: { value: StoreStatus; label: string }[] = [
 
 export const goldPurityOptions: { value: number; label: string }[] = [
   { value: 999, label: "۲۴ عیار (۹۹۹)" },
-  { value: 916, label: "۲۲ عیار (۹۱۶)" },
   { value: 750, label: "۱۸ عیار (۷۵۰)" },
-  { value: 585, label: "۱۴ عیار (۵۸۵)" },
 ];
 
 export const goldWorkmanshipOptions: {

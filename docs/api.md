@@ -134,7 +134,7 @@ Product payload example:
 }
 ```
 
-- `weight` allows at most 3 decimals and is stored as DECIMAL. `purity` is 1–999.
+- `weight` allows at most 3 decimals and is stored as DECIMAL. `purity` is 750 (18k) or 999 (24k).
 - `workmanship_type`: `percentage` (value 0–100), `per_gram` or `fixed` (value ≥ 0).
 - Category and product slugs are unique within each Store. Product slugs and product codes of
   soft-deleted products can be reused. `parent_id` and `category_id` must belong to the same

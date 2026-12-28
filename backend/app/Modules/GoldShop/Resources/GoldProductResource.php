@@ -37,6 +37,7 @@ class GoldProductResource extends JsonResource
             'accessories' => $this->accessories,
             'stone_description' => $this->stone_description,
             'is_active' => $this->is_active,
+            'is_available' => (bool) $this->is_available,
             'sort_order' => $this->sort_order,
             'images' => GoldProductImageResource::collection($this->whenLoaded('images')),
             'created_at' => $this->created_at?->toIso8601String(),

@@ -380,7 +380,7 @@ class GoldShopTest extends TestCase
             ->postJson("/api/v1/stores/{$store->id}/gold-shop/products", $this->productPayload([
                 'category_id' => $child['id'],
                 'weight' => '4.125',
-                'purity' => 916,
+                'purity' => 999,
                 'workmanship_type' => 'percentage',
                 'workmanship_value' => '12.500',
                 'tax_percent' => '9.00',
@@ -394,7 +394,7 @@ class GoldShopTest extends TestCase
             ->assertJsonPath('data.tax_percent', '9.00')
             ->assertJsonPath('data.sale_profit', '50000.00')
             ->assertJsonPath('data.accessories', '15000.00')
-            ->assertJsonPath('data.purity', 916)
+            ->assertJsonPath('data.purity', 999)
             ->json('data');
 
         $this->assertSame('4.125', (string) GoldProduct::query()->findOrFail($product['id'])->weight);

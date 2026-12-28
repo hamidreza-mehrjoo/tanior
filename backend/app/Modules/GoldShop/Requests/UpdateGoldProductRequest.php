@@ -59,7 +59,7 @@ class UpdateGoldProductRequest extends FormRequest
                     ->ignore($productId),
             ],
             'weight' => ['sometimes', 'required', 'numeric', 'gt:0', 'decimal:0,3', 'max:999999999'],
-            'purity' => ['sometimes', 'required', 'integer', 'min:1', 'max:999'],
+            'purity' => ['sometimes', 'required', 'integer', Rule::in([750, 999])],
             'workmanship_type' => ['sometimes', 'required', Rule::in([GoldProduct::WORKMANSHIP_PERCENTAGE])],
             'workmanship_value' => ['sometimes', 'required', 'numeric', 'min:0', 'max:100', 'decimal:0,3'],
             'tax_percent' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:100', 'decimal:0,2'],
@@ -67,6 +67,7 @@ class UpdateGoldProductRequest extends FormRequest
             'accessories' => ['sometimes', 'nullable', 'numeric', 'min:0', 'decimal:0,2', 'max:999999999999'],
             'stone_description' => ['sometimes', 'nullable', 'string', 'max:3000'],
             'is_active' => ['sometimes', 'boolean'],
+            'is_available' => ['sometimes', 'boolean'],
             'sort_order' => ['sometimes', 'integer', 'min:0', 'max:100000'],
         ];
     }
@@ -106,8 +107,8 @@ class UpdateGoldProductRequest extends FormRequest
             'product_code.unique' => 'این کد محصول در همین وب‌سایت قبلاً ثبت شده است.',
             'category_id.exists' => 'دسته‌بندی انتخاب‌شده باید متعلق به همین وب‌سایت باشد.',
             'weight.decimal' => 'وزن حداکثر می‌تواند ۳ رقم اعشار داشته باشد.',
-            'purity.min' => 'عیار باید بین ۱ تا ۹۹۹ باشد.',
-            'purity.max' => 'عیار باید بین ۱ تا ۹۹۹ باشد.',
+            'purity.in' => 'عیار فقط می‌تواند ۱۸ (۷۵۰) یا ۲۴ (۹۹۹) باشد.',
+            'purity.integer' => 'عیار فقط می‌تواند ۱۸ (۷۵۰) یا ۲۴ (۹۹۹) باشد.',
             'workmanship_type.in' => 'نوع اجرت همیشه درصدی است.',
             'workmanship_value.decimal' => 'مقدار اجرت حداکثر می‌تواند ۳ رقم اعشار داشته باشد.',
             'workmanship_value.max' => 'اجرت درصدی نمی‌تواند بیشتر از ۱۰۰ درصد باشد.',

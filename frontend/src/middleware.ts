@@ -93,9 +93,12 @@ function serveSite(request: NextRequest, slug: string) {
     return NextResponse.next();
   }
 
-  // Links and assets that already use the site folder.
+  // Clean URLs on the site domain: /site/<slug>/x → /x.
   if (pathname === `/site/${slug}` || pathname.startsWith(`/site/${slug}/`)) {
-    return NextResponse.next();
+    const url = request.nextUrl.clone();
+    const rest = pathname.slice(`/site/${slug}`.length).replace(/^\/+/, "");
+    url.pathname = rest === "" ? "/" : `/${rest}`;
+    return NextResponse.redirect(url, 308);
   }
 
   // A customer domain must not expose another site or the platform paths.
@@ -110,7 +113,11 @@ function serveSite(request: NextRequest, slug: string) {
   const rest = pathname.replace(/^\/+/, "");
   url.pathname = rest === "" ? `/site/${slug}` : `/site/${slug}/${rest}`;
 
-  return NextResponse.rewrite(url);
+  // Tell the renderer that links and images live at the domain root.
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set("x-tanior-site-root", "1");
+
+  return NextResponse.rewrite(url, { request: { headers: requestHeaders } });
 }
 
 /**

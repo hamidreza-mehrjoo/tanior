@@ -53,7 +53,7 @@ export default async function ContactPage() {
           <p className="text-xs font-medium text-[#e8c97a]">در خدمت شما هستیم</p>
           <h1 className="mt-2 w-full text-3xl font-bold leading-tight sm:text-4xl lg:text-5xl">ارتباط با ما</h1>
           <p className="mt-4 max-w-2xl text-sm leading-8 text-[#dbe7de]">
-            برای بازدید از طلا و جواهری افتخاری، مشاهده حضوری محصولات یا دریافت اطلاعات بیشتر از راه‌های
+            برای مراجعه به طلا و جواهری افتخاری، مشاهده حضوری محصولات یا دریافت اطلاعات بیشتر از راه‌های
             زیر با ما در ارتباط باشید.
           </p>
           <span className="mt-5 inline-flex items-center gap-1.5 rounded-full border border-[#cfe3d9]/40 bg-white/10 px-3.5 py-1.5 text-xs font-medium text-white backdrop-blur">
@@ -134,8 +134,8 @@ export default async function ContactPage() {
                   <h2 className="text-base font-bold text-[#1c1917]">مراجعه حضوری</h2>
                   <p className="mt-2 text-sm leading-8 text-[#57534e]">
                     {name}
-                    {activity ? ` — ${activity}` : ""}؛ فروشگاه اینترنتی ندارد و خرید و بازدید
-                    محصولات به‌صورت حضوری انجام می‌شود.
+                    {activity ? ` — ${activity}` : ""}؛ فروشگاه اینترنتی ندارد و خرید محصولات
+                    به‌صورت حضوری انجام می‌شود.
                   </p>
                   <a
                     href={`${base}/products`}

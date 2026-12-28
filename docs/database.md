@@ -110,7 +110,7 @@ Every business table has `store_id` and is always queried through the route Stor
   `description`, `sort_order`, `is_active`, timestamps. Unique (`store_id`, `slug`).
 - `gold_products`: `store_id`, `category_id` (nullable, same Store), `name`, `slug`,
   `description`, `product_code`, `weight` DECIMAL(12,3), `purity` integer in thousandths
-  (750, 916, 999…), `workmanship_type` (`percentage`, `per_gram`, `fixed`),
+  (750 or 999), `workmanship_type` (`percentage`, `per_gram`, `fixed`),
   `workmanship_value` DECIMAL(14,3), `stone_description`, `is_active`, `sort_order`, soft
   deletes. Unique (`store_id`, `slug`) and (`store_id`, `product_code`) for active rows;
   a generated `deleted_key` lets a soft-deleted product's slug and product code be reused.

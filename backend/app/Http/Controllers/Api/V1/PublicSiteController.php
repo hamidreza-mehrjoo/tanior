@@ -28,7 +28,7 @@ class PublicSiteController extends Controller
             abort(404);
         }
 
-        $data = $this->payload($store);
+        $data = $this->payload($store, $prices);
         $data['gold_prices'] = $prices->latest();
 
         return response()->json(['data' => $data])
@@ -67,7 +67,7 @@ class PublicSiteController extends Controller
     /**
      * @return array<string, mixed>
      */
-    private function payload(Store $store): array
+    private function payload(Store $store, GoldPriceService $prices): array
     {
         $store->loadMissing(['websiteRequest.contacts']);
         $websiteRequest = $store->websiteRequest;
@@ -108,7 +108,7 @@ class PublicSiteController extends Controller
         $mapUrl = is_string($rawMap) && trim($rawMap) !== '' ? trim($rawMap) : null;
         $rawEmbed = $configuration['map_embed_url'] ?? null;
         $mapEmbedUrl = is_string($rawEmbed) && trim($rawEmbed) !== '' ? trim($rawEmbed) : null;
-        $shop = $this->goldShopPayload($store);
+        $shop = $this->goldShopPayload($store, $prices);
 
         return [
             'store' => [
@@ -136,7 +136,7 @@ class PublicSiteController extends Controller
      *
      * @return array{shop: array<string, mixed>|null, categories: array<int, array<string, mixed>>, products: array<int, array<string, mixed>>}
      */
-    private function goldShopPayload(Store $store): array
+    private function goldShopPayload(Store $store, GoldPriceService $prices): array
     {
         $assigned = $store->modules()
             ->where('modules.slug', 'gold-shop')
@@ -187,7 +187,7 @@ class PublicSiteController extends Controller
                 'products_count' => (int) $category->products_count,
             ])->all(),
             'products' => $products
-                ->map(fn (GoldProduct $product) => $this->goldProductData($product, $settings))
+                ->map(fn (GoldProduct $product) => $this->goldProductData($product, $settings, $prices))
                 ->all(),
         ];
     }
@@ -195,7 +195,7 @@ class PublicSiteController extends Controller
     /**
      * @return array<string, mixed>
      */
-    private function goldProductData(GoldProduct $product, GoldShopSetting $settings): array
+    private function goldProductData(GoldProduct $product, GoldShopSetting $settings, GoldPriceService $prices): array
     {
         $category = $product->category && $product->category->is_active ? $product->category : null;
 
@@ -211,6 +211,8 @@ class PublicSiteController extends Controller
             'slug' => $product->slug,
             'description' => $product->description,
             'purity' => $product->purity,
+            'is_available' => (bool) $product->is_available,
+            'final_price' => $prices->productPrice($product),
             'stone_description' => $product->stone_description,
             'images' => $product->images->map(fn ($image) => [
                 'id' => $image->id,

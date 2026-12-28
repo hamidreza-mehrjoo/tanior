@@ -4,6 +4,7 @@ namespace App\Modules\GoldShop\Requests;
 
 use App\Models\Store;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UpdateGoldShopSettingRequest extends FormRequest
 {
@@ -29,7 +30,7 @@ class UpdateGoldShopSettingRequest extends FormRequest
         return [
             'shop_display_name' => ['sometimes', 'nullable', 'string', 'max:150'],
             'currency' => ['sometimes', 'required', 'string', 'size:3', 'regex:/^[A-Z]{3}$/'],
-            'default_purity' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:999'],
+            'default_purity' => ['sometimes', 'nullable', 'integer', Rule::in([750, 999])],
             'show_product_weight' => ['sometimes', 'boolean'],
             'show_workmanship' => ['sometimes', 'boolean'],
             'show_product_code' => ['sometimes', 'boolean'],
@@ -44,8 +45,7 @@ class UpdateGoldShopSettingRequest extends FormRequest
         return [
             'currency.size' => 'واحد پول باید یک کد سه‌حرفی باشد؛ مثلاً IRT.',
             'currency.regex' => 'واحد پول باید فقط حروف انگلیسی داشته باشد.',
-            'default_purity.min' => 'عیار پیش‌فرض باید بین ۱ تا ۹۹۹ باشد.',
-            'default_purity.max' => 'عیار پیش‌فرض باید بین ۱ تا ۹۹۹ باشد.',
+            'default_purity.in' => 'عیار پیش‌فرض فقط می‌تواند ۱۸ (۷۵۰) یا ۲۴ (۹۹۹) باشد.',
         ];
     }
 }

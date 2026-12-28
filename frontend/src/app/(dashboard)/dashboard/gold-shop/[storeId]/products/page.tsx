@@ -210,9 +210,12 @@ function ProductsManager({ storeId }: { storeId: string }) {
                       {toPersianDigits(product.images?.length ?? 0)}
                     </TableCell>
                     <TableCell>
-                      <Badge variant={product.is_active ? "success" : "secondary"}>
-                        {product.is_active ? "فعال" : "غیرفعال"}
-                      </Badge>
+                      <div className="flex flex-wrap gap-1">
+                        <Badge variant={product.is_active ? "success" : "secondary"}>
+                          {product.is_active ? "فعال" : "غیرفعال"}
+                        </Badge>
+                        {!product.is_available ? <Badge variant="danger">ناموجود</Badge> : null}
+                      </div>
                     </TableCell>
                     <TableCell>
                       <div className="flex justify-end gap-1">

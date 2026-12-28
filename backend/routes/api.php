@@ -117,6 +117,7 @@ Route::prefix('v1')->group(function () {
                 Route::delete('/categories/{category}', [GoldCategoryController::class, 'destroy'])->whereNumber('category');
 
                 Route::get('/products', [GoldProductController::class, 'index']);
+                Route::get('/products/check-slug', [GoldProductController::class, 'checkSlug']);
                 Route::post('/products', [GoldProductController::class, 'store']);
                 Route::get('/products/{product}', [GoldProductController::class, 'show'])->whereNumber('product');
                 Route::patch('/products/{product}', [GoldProductController::class, 'update'])->whereNumber('product');

@@ -62,7 +62,7 @@ export default async function HomePage() {
     },
     {
       icon: ShieldCheck,
-      title: "بازدید حضوری",
+      title: "مراجعه حضوری",
       text: "فروشگاه اینترنتی نیست؛ برای دیدن و خرید محصولات به طلا و جواهری افتخاری مراجعه حضوری کنید.",
       tone: "gold",
     },
@@ -110,7 +110,7 @@ export default async function HomePage() {
 
             <p className="mt-5 max-w-xl text-sm leading-8 text-[#57534e]">
               فروشگاه طلا و جواهری افتخاری؛ محصولات فروشگاه را با مشخصات کامل عیار، وزن و اجرت و ...
-              ببینید و برای خرید و بازدید حضوری مراجعه کنید.
+              ببینید و برای خرید حضوری مراجعه کنید.
             </p>
 
             <div className="mt-7 flex flex-wrap items-center gap-3">

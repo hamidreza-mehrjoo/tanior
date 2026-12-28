@@ -41,6 +41,8 @@ declare module "@/lib/site" {
     product_code?: string | null;
     weight?: string | null;
     purity: number;
+    is_available?: boolean;
+    final_price?: number | null;
     workmanship_type?: string | null;
     workmanship_value?: string | null;
     stone_description: string | null;
@@ -61,6 +63,12 @@ declare module "@/lib/site" {
     shop: SiteShop | null;
     categories: SiteCategory[];
     products: SiteProduct[];
+    gold_prices?: {
+      gold_24: number;
+      gold_18: number;
+      coin: number | null;
+      updated_at: string | null;
+    } | null;
   };
 
   export function getSiteData(): Promise<SiteData | null>;

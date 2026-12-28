@@ -6,6 +6,7 @@ import {
   formatPurity,
   formatWeight,
   formatWorkmanship,
+  formatGoldPrice,
   telHref,
   toPersianDigits,
 } from "@/lib/format";
@@ -128,14 +129,34 @@ export default async function ProductPage({ params }: { params: { slug: string }
           </div>
 
           <div className="rounded-[2rem] border border-[#e3d2ad] bg-white p-6 shadow-[0_26px_54px_-34px_rgba(166,124,28,0.55)] sm:p-8">
-            {product.category ? (
-              <span className="inline-flex items-center rounded-full border border-[#cfe3d9] bg-[#e8f3ee] px-3 py-1 text-xs font-medium text-[#0b3d31] shadow-[0_8px_18px_-14px_rgba(200,175,130,0.6)]">
-                {product.category.name}
-              </span>
-            ) : null}
+            <div className="flex flex-wrap items-center gap-2">
+              {product.category ? (
+                <span className="inline-flex items-center rounded-full border border-[#cfe3d9] bg-[#e8f3ee] px-3 py-1 text-xs font-medium text-[#0b3d31] shadow-[0_8px_18px_-14px_rgba(200,175,130,0.6)]">
+                  {product.category.name}
+                </span>
+              ) : null}
+              {product.is_available === false ? (
+                <span className="inline-flex items-center rounded-full border border-red-200 bg-red-50 px-3 py-1 text-xs font-bold text-red-600">
+                  ناموجود
+                </span>
+              ) : null}
+            </div>
             <h1 className="mt-4 text-2xl font-bold leading-[1.5] text-[#1c1917] sm:text-3xl">
               {product.name}
             </h1>
+
+            {product.is_available === false ? (
+              <div className="mt-5 rounded-2xl border border-red-200 bg-red-50 p-5">
+                <p className="text-base font-bold text-red-600">به‌زودی موجود می‌شود</p>
+              </div>
+            ) : typeof product.final_price === "number" && product.final_price > 0 ? (
+              <div className="mt-5 rounded-2xl border border-[#e3d2ad] bg-gradient-to-bl from-[#fffaf0] via-[#fdf6e8] to-[#f7ecd6] p-5 shadow-[0_18px_36px_-26px_rgba(200,175,130,0.55)]">
+                <p className="text-xs text-[#8a7a5c]">قیمت نهایی بر اساس آخرین نرخ طلا</p>
+                <p className="mt-1 text-xl font-bold text-[#0b3d31] sm:text-2xl">
+                  {formatGoldPrice(product.final_price)}
+                </p>
+              </div>
+            ) : null}
 
             <dl className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
               {specs.map((spec) => (

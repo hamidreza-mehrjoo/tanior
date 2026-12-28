@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
+import { Toaster } from "sonner";
 import  "./globals.css";
 
 const vazirmatn = localFont({
@@ -64,6 +65,7 @@ export default function RootLayout({
           رفتن به محتوای اصلی
         </a>
         {children}
+        <Toaster position="top-center" richColors closeButton />
       </body>
     </html>
   );

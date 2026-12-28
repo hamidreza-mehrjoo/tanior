@@ -33,7 +33,7 @@ const channels = [
     icon: MapPin,
     title: "آدرس دفتر",
     value: site.contact.address,
-    description: "بازدید حضوری با هماهنگی قبلی انجام می‌شود.",
+    description: "مراجعه حضوری با هماهنگی قبلی انجام می‌شود.",
   },
   {
     icon: Clock,

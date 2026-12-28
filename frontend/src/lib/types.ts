@@ -233,6 +233,7 @@ export interface GoldProduct {
   accessories: string;
   stone_description: string | null;
   is_active: boolean;
+  is_available: boolean;
   sort_order: number;
   images?: GoldProductImage[];
   created_at: string | null;
@@ -321,6 +322,8 @@ export interface StorefrontProduct {
   product_code?: string | null;
   weight?: string | null;
   purity: number;
+  is_available?: boolean;
+  final_price?: number | null;
   workmanship_type?: GoldWorkmanshipType | null;
   workmanship_value?: string | null;
   stone_description: string | null;

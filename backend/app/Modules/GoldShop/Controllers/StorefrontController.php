@@ -4,6 +4,7 @@ namespace App\Modules\GoldShop\Controllers;
 
 use App\Enums\StoreStatus;
 use App\Models\Store;
+use App\Services\GoldPriceService;
 use App\Modules\GoldShop\Models\GoldCategory;
 use App\Modules\GoldShop\Models\GoldProduct;
 use App\Modules\GoldShop\Models\GoldShopSetting;
@@ -18,7 +19,7 @@ use Illuminate\Http\Request;
  */
 class StorefrontController
 {
-    public function show(Store $store): JsonResponse
+    public function show(Store $store, GoldPriceService $prices): JsonResponse
     {
         $this->ensureVisible($store);
 
@@ -53,13 +54,13 @@ class StorefrontController
                     'products_count' => (int) $category->products_count,
                 ])->all(),
                 'products' => $products
-                    ->map(fn (GoldProduct $product) => $this->productData($product, $settings))
+                    ->map(fn (GoldProduct $product) => $this->productData($product, $settings, $prices))
                     ->all(),
             ],
         ]);
     }
 
-    public function product(Store $store, string $product): JsonResponse
+    public function product(Store $store, string $product, GoldPriceService $prices): JsonResponse
     {
         $this->ensureVisible($store);
 
@@ -76,7 +77,7 @@ class StorefrontController
             'data' => [
                 'store' => $this->storeData($store),
                 'shop' => $this->shopData($settings),
-                'product' => $this->productData($model, $settings),
+                'product' => $this->productData($model, $settings, $prices),
             ],
         ]);
     }
@@ -135,7 +136,7 @@ class StorefrontController
     /**
      * @return array<string, mixed>
      */
-    private function productData(GoldProduct $product, GoldShopSetting $settings): array
+    private function productData(GoldProduct $product, GoldShopSetting $settings, GoldPriceService $prices): array
     {
         $category = $product->category && $product->category->is_active ? $product->category : null;
 
@@ -151,6 +152,8 @@ class StorefrontController
             'slug' => $product->slug,
             'description' => $product->description,
             'purity' => $product->purity,
+            'is_available' => (bool) $product->is_available,
+            'final_price' => $prices->productPrice($product),
             'stone_description' => $product->stone_description,
             'images' => $product->images->map(fn ($image) => [
                 'id' => $image->id,

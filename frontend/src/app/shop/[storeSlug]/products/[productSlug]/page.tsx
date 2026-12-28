@@ -10,6 +10,7 @@ import {
   formatPurity,
   formatWeight,
   formatWorkmanship,
+  formatGoldPrice,
 } from "@/lib/storefront-format";
 
 export const dynamic = "force-dynamic";
@@ -115,9 +116,27 @@ export default async function StorefrontProductPage({ params }: PageProps) {
           </div>
 
           <div className="lg:sticky lg:top-24">
+            {product.is_available === false ? (
+              <span className="mb-3 inline-flex items-center rounded-full border border-red-200 bg-red-50 px-3 py-1 text-xs font-bold text-red-600">
+                ناموجود
+              </span>
+            ) : null}
             <h1 className="text-2xl leading-[1.5] font-bold text-[#1c1917] sm:text-3xl">
               {product.name}
             </h1>
+
+            {product.is_available === false ? (
+              <div className="mt-5 rounded-2xl border border-red-200 bg-red-50 p-4">
+                <p className="text-base font-bold text-red-600">به‌زودی موجود می‌شود</p>
+              </div>
+            ) : typeof product.final_price === "number" && product.final_price > 0 ? (
+              <div className="mt-5 rounded-2xl border border-[#e7dcc6] bg-gradient-to-bl from-[#fffaf0] via-[#fdf6e8] to-[#f7ecd6] p-4">
+                <p className="text-xs text-[#8a7a5c]">قیمت نهایی بر اساس آخرین نرخ طلا</p>
+                <p className="mt-1 text-xl font-bold text-[#8a6417]">
+                  {formatGoldPrice(product.final_price)}
+                </p>
+              </div>
+            ) : null}
 
             {product.description ? (
               <p className="mt-4 text-sm leading-8 text-[#57534e]">{product.description}</p>

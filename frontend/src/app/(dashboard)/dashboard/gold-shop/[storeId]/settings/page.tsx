@@ -13,7 +13,7 @@ import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { useApiData } from "@/hooks/use-api-data";
 import { ApiError, api } from "@/lib/api";
-import { goldCurrencyOptions } from "@/lib/site";
+import { goldCurrencyOptions, goldPurityOptions } from "@/lib/site";
 import type { GoldShopSettings } from "@/lib/types";
 
 export default function GoldShopSettingsPage() {
@@ -63,8 +63,8 @@ function SettingsForm({ storeId }: { storeId: string }) {
 
     if (defaultPurity.trim()) {
       const purity = Number(defaultPurity);
-      if (!Number.isInteger(purity) || purity < 1 || purity > 999) {
-        setFormError("عیار پیش‌فرض باید عددی صحیح بین ۱ تا ۹۹۹ باشد؛ مثلاً ۷۵۰.");
+      if (purity !== 750 && purity !== 999) {
+        setFormError("عیار پیش‌فرض فقط می‌تواند ۱۸ (۷۵۰) یا ۲۴ (۹۹۹) باشد.");
         return;
       }
     }
@@ -144,19 +144,20 @@ function SettingsForm({ storeId }: { storeId: string }) {
           <Field
             label="عیار پیش‌فرض"
             htmlFor="gold_setting_default_purity"
-            hint="اختیاری؛ مثلاً ۷۵۰ برای ۱۸ عیار"
+            hint="اختیاری؛ فقط ۱۸ یا ۲۴ عیار"
           >
-            <Input
+            <NativeSelect
               id="gold_setting_default_purity"
-              dir="ltr"
-              type="number"
-              min={1}
-              max={999}
-              step={1}
               value={defaultPurity}
               onChange={(event) => setDefaultPurity(event.target.value)}
-              placeholder="750"
-            />
+            >
+              <option value="">بدون عیار پیش‌فرض</option>
+              {goldPurityOptions.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </NativeSelect>
           </Field>
         </div>
       </section>

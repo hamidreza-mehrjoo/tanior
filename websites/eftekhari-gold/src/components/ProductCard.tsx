@@ -1,20 +1,10 @@
 import type { SiteProduct, SiteShop } from "@/lib/site";
-import { formatPurity, formatWeight, formatWorkmanship, toPersianDigits } from "@/lib/format";
-import { ArrowLeft, Gem } from "./Icons";
-
-function SpecChip({ label, value }: { label: string; value: string }) {
-  return (
-    <span className="inline-flex items-center gap-1 rounded-full border border-[#eadfc9] bg-[#fbf4e4] px-2.5 py-1 text-[#6b5a3a] shadow-[0_6px_14px_-12px_rgba(166,124,28,0.8)]">
-      <span className="text-[#a8977a]">{label}:</span>
-      <span className="font-medium text-[#3f3423]">{value}</span>
-    </span>
-  );
-}
+import { formatGoldPrice } from "@/lib/format";
+import { Gem } from "./Icons";
 
 export function ProductCard({
   product,
   basePath,
-  shop,
 }: {
   product: SiteProduct;
   basePath: string;
@@ -45,6 +35,15 @@ export function ProductCard({
             {product.category.name}
           </span>
         ) : null}
+        {product.is_available === false ? (
+          <span className="absolute top-3 left-3 rounded-full border border-red-200 bg-red-50 px-3 py-1 text-[0.68rem] font-bold text-red-600 shadow-sm">
+            ناموجود
+          </span>
+        ) : (
+          <span className="absolute top-3 left-3 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-[0.68rem] font-bold text-emerald-700 shadow-sm">
+            موجود
+          </span>
+        )}
       </div>
 
       <div className="flex flex-1 flex-col p-5">
@@ -52,24 +51,22 @@ export function ProductCard({
           {product.name}
         </h3>
 
-        <div className="mt-4 flex flex-wrap gap-1.5 text-[0.68rem]">
-          <SpecChip label="عیار" value={formatPurity(product.purity)} />
-          {product.weight ? <SpecChip label="وزن" value={formatWeight(product.weight)} /> : null}
-          {product.workmanship_type && product.workmanship_value && shop ? (
-            <SpecChip
-              label="اجرت"
-              value={formatWorkmanship(product.workmanship_type, product.workmanship_value, shop.currency)}
-            />
-          ) : null}
-          {product.product_code ? (
-            <SpecChip label="کد" value={toPersianDigits(product.product_code)} />
-          ) : null}
-        </div>
+        {product.product_code ? (
+          <p className="mt-2 text-xs text-[#78716c]">
+            کد کالا:{" "}
+            <span dir="ltr" className="font-medium text-[#57534e]">
+              {product.product_code}
+            </span>
+          </p>
+        ) : null}
 
-        <span className="mt-5 inline-flex items-center gap-1 text-xs font-semibold text-[#a67c1c] transition-colors group-hover:text-[#0b3d31]">
-          مشاهده جزئیات
-          <ArrowLeft className="size-3.5 transition-transform group-hover:-translate-x-0.5" />
-        </span>
+        {product.is_available === false ? (
+          <p className="mt-4 text-sm font-bold text-[#b91c1c]">به‌زودی موجود می‌شود</p>
+        ) : typeof product.final_price === "number" && product.final_price > 0 ? (
+          <p className="mt-4 text-sm font-bold text-[#8a6417]">
+            {formatGoldPrice(product.final_price)}
+          </p>
+        ) : null}
       </div>
     </a>
   );

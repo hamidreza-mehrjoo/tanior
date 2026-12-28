@@ -55,7 +55,7 @@ connects to MySQL. All persistent data lives in the local MySQL database `tanior
   models, services, requests, resources, policy and controllers.
 - Installed once in the central database with `php artisan modules:install gold-shop`; assigning
   it to Store A or Store B reuses the same tables and isolates data by `store_id`.
-- Per-Store categories (parent/child), products (weight DECIMAL, purity 750/916/999, workmanship
+- Per-Store categories (parent/child), products (weight DECIMAL, purity 750/999, workmanship
   percentage/per-gram/fixed), validated image uploads and GoldShop settings with safe defaults.
 - Customer menu "فروشگاه طلا" appears only for Stores with an active GoldShop assignment.
   Pages cover overview, categories, products, product create/edit, images and settings.

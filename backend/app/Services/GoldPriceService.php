@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Modules\GoldShop\Models\GoldProduct;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -74,6 +75,41 @@ class GoldPriceService
         return is_array($lastKnown) && isset($lastKnown['gold_24'], $lastKnown['gold_18'])
             ? $lastKnown
             : null;
+    }
+
+    /**
+     * Final product price in rial using the latest gold price from the API.
+     */
+    public function productPrice(GoldProduct $product): ?int
+    {
+        $prices = $this->latest();
+        if (! is_array($prices)) {
+            return null;
+        }
+
+        $perGram = match ((int) $product->purity) {
+            999 => $prices['gold_24'] ?? null,
+            750 => $prices['gold_18'] ?? null,
+            default => null,
+        };
+        $weight = (float) $product->weight;
+
+        if ($perGram === null || $weight <= 0) {
+            return null;
+        }
+
+        $goldValue = $weight * $perGram;
+        $workValue = (float) ($product->workmanship_value ?? 0);
+        $workmanship = match ($product->workmanship_type) {
+            'per_gram' => $weight * $workValue,
+            'fixed' => $workValue,
+            default => $goldValue * $workValue / 100,
+        };
+        $tax = ($goldValue + $workmanship) * ((float) ($product->tax_percent ?? 0)) / 100;
+        $saleProfit = (float) ($product->sale_profit ?? 0);
+        $accessories = (float) ($product->accessories ?? 0);
+
+        return (int) round($goldValue + $workmanship + $tax + $saleProfit + $accessories);
     }
 
     private function parsePrice(mixed $value): ?int

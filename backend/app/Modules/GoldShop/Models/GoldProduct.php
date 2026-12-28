@@ -41,6 +41,7 @@ class GoldProduct extends Model
         'accessories',
         'stone_description',
         'is_active',
+        'is_available',
         'sort_order',
     ];
 
@@ -57,6 +58,7 @@ class GoldProduct extends Model
             'sale_profit' => 'decimal:2',
             'accessories' => 'decimal:2',
             'is_active' => 'boolean',
+            'is_available' => 'boolean',
             'sort_order' => 'integer',
             'category_id' => 'integer',
         ];

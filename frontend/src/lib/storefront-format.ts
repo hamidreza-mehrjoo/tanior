@@ -23,7 +23,16 @@ export function formatWeight(weight: string | number): string {
 }
 
 export function formatPurity(purity: number): string {
-  return `${toPersianDigits(purity)} هزارم`;
+  if (purity === 999) return "۲۴ عیار";
+  if (purity === 750) return "۱۸ عیار";
+  return toPersianDigits(purity);
+}
+
+/** Converts a rial amount from the API to tomans with Persian digits. */
+export function formatGoldPrice(rial: number | null | undefined): string {
+  if (!rial || rial <= 0) return "—";
+  const toman = Math.round(rial / 10);
+  return `${toPersianDigits(toman.toLocaleString("en-US").replace(/,/g, "٬"))} تومان`;
 }
 
 export function formatWorkmanship(
